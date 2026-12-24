@@ -165,6 +165,13 @@
 .active-feature { outline: 2px solid #2878e2; outline-offset: -2px; }
 .shadow-cell { color: #b4551a; background: #fff3e6; outline: 2px dashed #e0823a; outline-offset: -2px; }
 .lesson-panel-transpose .play-button { margin-bottom: 6px; }
+
+.lesson-panel-filters .size-picker { justify-content: flex-start; margin: 2px 0 6px; }
+.filter-description { margin: 0 0 8px; color: #5f6f86; font-size: 13px; }
+.filter-visual-row { display: grid; grid-template-columns: minmax(0, 1.4fr) minmax(0, 0.6fr) minmax(0, 1.4fr); gap: clamp(16px, 3vw, 40px); align-items: start; }
+.filter-visual-row > .matrix-block { min-width: 0; }
+.filter-visual-row .filter-kernel .matrix-grid { width: min(100%, 150px); justify-self: center; }
+.gray-canvas { display: block; width: 100%; height: auto; image-rendering: pixelated; background: #dfe5e0; border-radius: 4px; }
 .fact-grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 6px; margin-top: 4px; }
 .info-card { padding: 5px 8px; border: 1px solid #e7ece7; border-radius: 9px; background: #fbfcfa; }
 .info-card h3 { margin: 0 0 5px; color: #2464be; font: 600 10px 'Space Grotesk', sans-serif; }

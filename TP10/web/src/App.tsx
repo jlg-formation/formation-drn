@@ -1,7 +1,8 @@
-import { useEffect, useMemo, useState, type CSSProperties } from 'react'
+import { useEffect, useMemo, useRef, useState, type CSSProperties } from 'react'
 import './App.css'
 
-type Page = '1d' | '2d' | 'pooling' | 'transpose'
+type Page = '1d' | '2d' | 'pooling' | 'transpose' | 'filters'
+type FilterPreset = { name: string; description: string; kernel: Matrix; divisor: number; mode: 'clamp' | 'abs' }
 type Matrix = number[][]
 
 const signal = [2, 1, 3, 0, 4, 2, 5, 1, 3, 2]
@@ -20,6 +21,39 @@ const initialKernel: Matrix = [
   [1, 0, -1],
   [1, 0, -1],
   [1, 0, -1],
+]
+
+// Image en niveaux de gris (public/mountain-gray.png, 180×120), lue dans un canvas au chargement.
+// Les trois canaux étant identiques, le canal rouge donne directement la luminance.
+function useGrayImage(src: string): Matrix {
+  const [image, setImage] = useState<Matrix>([])
+
+  useEffect(() => {
+    const img = new Image()
+    img.onload = () => {
+      const canvas = document.createElement('canvas')
+      canvas.width = img.width
+      canvas.height = img.height
+      const context = canvas.getContext('2d')
+      if (!context) return
+      context.drawImage(img, 0, 0)
+      const { data } = context.getImageData(0, 0, img.width, img.height)
+      setImage(Array.from({ length: img.height }, (_, y) =>
+        Array.from({ length: img.width }, (_, x) => data[(y * img.width + x) * 4]),
+      ))
+    }
+    img.src = src
+  }, [src])
+
+  return image
+}
+
+const filterPresets: FilterPreset[] = [
+  { name: 'Identité', description: 'Ne modifie pas l’image : sert de référence.', kernel: [[0, 0, 0], [0, 1, 0], [0, 0, 0]], divisor: 1, mode: 'clamp' },
+  { name: 'Flou moyen', description: 'Moyenne locale sur 9 pixels : adoucit l’image et réduit le bruit.', kernel: [[1, 1, 1], [1, 1, 1], [1, 1, 1]], divisor: 9, mode: 'clamp' },
+  { name: 'Flou gaussien', description: 'Moyenne pondérée : le pixel central compte davantage, le flou est plus doux.', kernel: [[1, 2, 1], [2, 4, 2], [1, 2, 1]], divisor: 16, mode: 'clamp' },
+  { name: 'Netteté', description: 'Accentue le pixel central par rapport à ses voisins : les contours ressortent.', kernel: [[0, -1, 0], [-1, 5, -1], [0, -1, 0]], divisor: 1, mode: 'clamp' },
+  { name: 'Contours', description: 'Laplacien : les zones uniformes deviennent noires, les variations brutales deviennent claires. Valeurs négatives prises en valeur absolue.', kernel: [[0, 1, 0], [1, -4, 1], [0, 1, 0]], divisor: 1, mode: 'abs' },
 ]
 
 const pageInfo: Record<Page, { label: string; title: string; subtitle: string }> = {
@@ -42,6 +76,11 @@ const pageInfo: Record<Page, { label: string; title: string; subtitle: string }>
     label: '04 · CONVOLUTION TRANSPOSÉE',
     title: 'Étendre la représentation.',
     subtitle: 'Chaque pixel d’entrée dépose une copie pondérée du kernel sur la sortie, qui se construit pas à pas.',
+  },
+  filters: {
+    label: '05 · FILTRES',
+    title: 'Des kernels, des effets.',
+    subtitle: 'Faites glisser un kernel 3×3 sur une photo en niveaux de gris, comme un filtre de retouche d’image.',
   },
 }
 
@@ -170,6 +209,58 @@ function FeatureMap({
   )
 }
 
+function GrayGrid({
+  values,
+  windowAt = null,
+  size = 3,
+  progress,
+}: {
+  values: Matrix
+  windowAt?: [number, number] | null
+  size?: number
+  progress?: number
+}) {
+  const canvasRef = useRef<HTMLCanvasElement>(null)
+  const rows = values.length
+  const columns = values[0]?.length ?? 0
+  const windowRow = windowAt?.[0] ?? -1
+  const windowCol = windowAt?.[1] ?? -1
+
+  // Un canvas (une cellule = un pixel) reste fluide même avec des dizaines de milliers de cellules.
+  useEffect(() => {
+    const canvas = canvasRef.current
+    const context = canvas?.getContext('2d')
+    if (!canvas || !context || !columns) return
+    canvas.width = columns
+    canvas.height = rows
+    const image = context.createImageData(columns, rows)
+    for (let y = 0; y < rows; y++) {
+      for (let x = 0; x < columns; x++) {
+        const index = y * columns + x
+        const offset = index * 4
+        const hidden = progress !== undefined && index > progress
+        const shade = values[y][x]
+        image.data[offset] = hidden ? 241 : shade
+        image.data[offset + 1] = hidden ? 243 : shade
+        image.data[offset + 2] = hidden ? 245 : shade
+        image.data[offset + 3] = 255
+      }
+    }
+    context.putImageData(image, 0, 0)
+    if (windowRow >= 0) {
+      context.strokeStyle = '#e0823a'
+      context.lineWidth = 1
+      context.strokeRect(windowCol + 0.5, windowRow + 0.5, size - 1, size - 1)
+    }
+    if (progress !== undefined && progress >= 0 && progress < rows * columns) {
+      context.fillStyle = '#2878e2'
+      context.fillRect(progress % columns, Math.floor(progress / columns), 1, 1)
+    }
+  }, [values, progress, rows, columns, windowRow, windowCol, size])
+
+  return <canvas ref={canvasRef} className="gray-canvas" />
+}
+
 function RangeControl({ label, value, min, max, onChange, hideValue = false }: { label: string; value: number; min: number; max: number; onChange: (value: number) => void; hideValue?: boolean }) {
   return (
     <label className="range-control">
@@ -230,6 +321,10 @@ function App() {
   const [poolStride, setPoolStride] = useState(2)
   const [poolMode, setPoolMode] = useState<'max' | 'average'>('max')
   const [playing, setPlaying] = useState(false)
+  const [filterIndex, setFilterIndex] = useState(0)
+  const [filterPosition, setFilterPosition] = useState(0)
+  // Photo Wikimedia Commons « Matterhorn from Domhütte - 2 », réduite à 180×120 et convertie en niveaux de gris.
+  const mountainImage = useGrayImage('/mountain-gray.png')
 
   const activePage = pageInfo[page]
   const input2d = useMemo(() => image, [])
@@ -317,6 +412,24 @@ function App() {
     }
     return { accumulated, touched }
   }, [input2d, resizedKernel, transposedResult, sourceIndex])
+
+  // Sortie du filtre : somme normalisée par le diviseur, puis ramenée dans [0, 255] (écrêtage, ou valeur absolue pour les contours).
+  const filter = filterPresets[filterIndex]
+  const filterOutput = useMemo(
+    () => (mountainImage.length ? convolution2d(mountainImage, filter.kernel, 1, 0, 1) : []).map((row) =>
+      row.map((value) => {
+        const scaled = Math.round(value / filter.divisor)
+        return filter.mode === 'abs' ? Math.min(255, Math.abs(scaled)) : Math.min(255, Math.max(0, scaled))
+      }),
+    ),
+    [filter, mountainImage],
+  )
+  const filterCols = filterOutput[0]?.length ?? 0
+  const filterPositions = filterOutput.length * filterCols
+  const safeFilterPosition = Math.min(filterPosition, Math.max(0, filterPositions - 1))
+  const filterRow = filterCols ? Math.floor(safeFilterPosition / filterCols) : 0
+  const filterCol = filterCols ? safeFilterPosition % filterCols : 0
+  const filterTerms = mountainImage.length ? filter.kernel.flatMap((row, ky) => row.map((weight, kx) => formatTerm(mountainImage[filterRow + ky][filterCol + kx], weight))) : []
 
   useEffect(() => {
     if (!playing) return
@@ -457,6 +570,20 @@ function App() {
             </div>
           </div>
           <div className="transpose-result"><span className="transpose-result-label">{isFinal ? `Résultat final : les ${transposeInputSteps} pixels ont été traités. La sortie équivaut à une corrélation avec le kernel retourné.` : `Pixel (${sourceRow + 1}, ${sourceCol + 1}) = ${sourceValue} : ajout de ${sourceValue} × kernel sur la zone ombrée (lignes ${sourceRow + 1}–${sourceRow + kernelSize}, colonnes ${sourceCol + 1}–${sourceCol + kernelSize}).`}</span></div>
+        </section>
+      )}
+
+      {page === 'filters' && (
+        <section className="panel lesson-panel lesson-panel-filters">
+          <div className="size-picker"><span className="mini-label">FILTRE</span>{filterPresets.map((preset, index) => <button type="button" className={`choice-button ${filterIndex === index ? 'active-choice' : ''}`} onClick={() => { setFilterIndex(index); setFilterPosition(0) }} key={preset.name}>{preset.name}</button>)}</div>
+          <p className="filter-description">{filter.description}</p>
+          <div className="position-control"><div className="position-heading"><span>POSITION {safeFilterPosition + 1} / {filterPositions}</span><span>SORTIE {filterOutput.length}×{filterCols}</span></div><RangeControl label="" value={safeFilterPosition} min={0} max={Math.max(0, filterPositions - 1)} onChange={setFilterPosition} hideValue /></div>
+          <div className="filter-visual-row">
+            <div className="matrix-block"><div className="block-heading"><span className="mini-label">IMAGE EN NIVEAUX DE GRIS · {mountainImage[0]?.length ?? 0}×{mountainImage.length}</span></div><GrayGrid values={mountainImage} windowAt={[filterRow, filterCol]} size={3} /></div>
+            <div className="matrix-block filter-kernel"><div className="block-heading"><span className="mini-label">KERNEL 3×3</span></div><MatrixGrid values={filter.kernel} /></div>
+            <div className="matrix-block"><div className="block-heading"><span className="mini-label">SORTIE · {filter.name.toUpperCase()}</span></div><GrayGrid values={filterOutput} progress={safeFilterPosition} /></div>
+          </div>
+          <div className="calculation-detail"><span className="mini-label">CALCUL À LA POSITION ({filterRow + 1}, {filterCol + 1}){filter.divisor > 1 ? ` · SOMME ÷ ${filter.divisor}` : ''}</span><Calculation terms={filterTerms} result={filterOutput[filterRow]?.[filterCol] ?? 0} /></div>
         </section>
       )}
 
