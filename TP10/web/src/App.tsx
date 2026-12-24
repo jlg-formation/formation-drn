@@ -41,7 +41,7 @@ const pageInfo: Record<Page, { label: string; title: string; subtitle: string }>
   transpose: {
     label: '04 · CONVOLUTION TRANSPOSÉE',
     title: 'Étendre la représentation.',
-    subtitle: 'Insérez des zéros entre les valeurs puis appliquez le kernel.',
+    subtitle: 'Appliquez le kernel retourné sur l’entrée, bordée de zéros, pour agrandir la sortie.',
   },
 }
 
@@ -285,12 +285,8 @@ function App() {
   const poolPositions = pooling.length * (pooling[0]?.length ?? 0)
   const safePoolPosition = Math.min(position2d, Math.max(0, poolPositions - 1))
 
-  const transposedInput = useMemo(() => {
-    const expanded: Matrix = Array.from({ length: input2d.length * 2 - 1 }, (_, y) =>
-      Array.from({ length: input2d[0].length * 2 - 1 }, (_, x) => (y % 2 === 0 && x % 2 === 0 ? input2d[y / 2][x / 2] : 0)),
-    )
-    return expanded
-  }, [input2d])
+  // Stride fixé à 1 : pas d'insertion de zéros, l'entrée transposée est l'image d'entrée.
+  const transposedInput = input2d
   // La convolution transposée (forme "scatter") équivaut à une corrélation avec le noyau retourné.
   const flippedKernel = useMemo(() => [...resizedKernel].reverse().map((row) => [...row].reverse()), [resizedKernel])
   const transposedResult = useMemo(() => convolution2d(transposedInput, flippedKernel, 1, kernelSize - 1, 1), [transposedInput, flippedKernel, kernelSize])
@@ -298,15 +294,12 @@ function App() {
   const transposeCols = transposedResult[0]?.length ?? 0
   const transposeRow = transposeCols ? Math.floor(transposeIndex / transposeCols) : 0
   const transposeCol = transposeCols ? transposeIndex % transposeCols : 0
-  const transposeTerms: string[] = []
-  for (let ky = 0; ky < flippedKernel.length; ky++) {
-    for (let kx = 0; kx < flippedKernel[ky].length; kx++) {
-      const iy = transposeRow + ky - (kernelSize - 1)
-      const ix = transposeCol + kx - (kernelSize - 1)
-      const pixel = iy >= 0 && iy < transposedInput.length && ix >= 0 && ix < transposedInput[0].length ? transposedInput[iy][ix] : 0
-      transposeTerms.push(formatTerm(pixel, flippedKernel[ky][kx]))
-    }
-  }
+  const transposeTerms = flippedKernel.flatMap((row, ky) => row.map((weight, kx) => {
+    const iy = transposeRow + ky - (kernelSize - 1)
+    const ix = transposeCol + kx - (kernelSize - 1)
+    const pixel = transposedInput[iy]?.[ix] ?? 0
+    return formatTerm(pixel, weight)
+  }))
 
   const switchPage = (next: Page) => {
     setPage(next)
@@ -381,7 +374,7 @@ function App() {
           <ParameterControls stride={stride} padding={padding} dilation={dilation} setStride={(value) => { setStride(value); setPosition2d(0) }} setPadding={(value) => { setPadding(value); setPosition2d(0) }} setDilation={(value) => { setDilation(value); setPosition2d(0) }} />
           <div className="visual-row matrix-visual-row">
             <div className="matrix-block"><div className="block-heading"><span className="mini-label">{padding > 0 ? `IMAGE + PADDING · ${paddedInput2d.length}×${paddedInput2d[0]?.length ?? 0}` : 'IMAGE D’ENTRÉE · 7×7'}</span><span className="legend"><i /> KERNEL ACTIF</span></div><MatrixGrid values={paddedInput2d} active={[activeInputRow, activeInputCol, activeRow, activeCol]} kernelSize={kernelSize} dilation={dilation} padding={padding} className={`padded-grid padding-${padding} ${padding > 0 ? 'padding-active' : ''}`} /></div>
-            <div className="kernel-editor"><span className="mini-label">KERNEL w · CLIQUEZ POUR MODIFIER</span><div className="kernel-edit-grid" style={{ gridTemplateColumns: `repeat(${kernelSize}, minmax(28px, 1fr))` }}>{resizedKernel.flatMap((row, y) => row.map((value, x) => <button type="button" className="kernel-value" key={`${y}-${x}`} aria-label={`Kernel ligne ${y + 1}, colonne ${x + 1}: ${value}; cliquer pour changer`} onClick={() => updateKernelValue(y, x, value === 1 ? -1 : value + 1)}>{formatNumber(value)}</button>))}</div><span className="hint">Cliquez une valeur pour la modifier.</span></div>
+            <div className="kernel-editor"><span className="mini-label">KERNEL w · CLIQUEZ POUR MODIFIER</span><div className="kernel-edit-grid" style={gridStyle(kernelSize)}>{resizedKernel.flatMap((row, y) => row.map((value, x) => <button type="button" className="kernel-value" key={`${y}-${x}`} aria-label={`Kernel ligne ${y + 1}, colonne ${x + 1}: ${value}; cliquer pour changer`} onClick={() => updateKernelValue(y, x, value === 1 ? -1 : value + 1)}>{formatNumber(value)}</button>))}</div><span className="hint">Cliquez une valeur pour la modifier.</span></div>
             <FeatureMap values={result2d} position={safePosition2d} completed label="FEATURE MAP · SORTIE" />
           </div>
           <div className="position-control"><div className="position-heading"><span>POSITION {safePosition2d + 1} / {result2d.length * outCols}</span><span>SORTIE {result2d.length}×{outCols}</span></div><RangeControl label="" value={safePosition2d} min={0} max={Math.max(0, result2d.length * outCols - 1)} onChange={setPosition2d} hideValue /></div>
@@ -400,29 +393,27 @@ function App() {
             <div className="size-picker"><span className="mini-label">FENÊTRE</span>{[2, 3, 4].map((size) => <button type="button" className={`choice-button ${poolSize === size ? 'active-choice' : ''}`} onClick={() => { setPoolSize(size); setPosition2d(0) }} key={size}>{size}×{size}</button>)}</div>
             <RangeControl label="Stride" value={poolStride} min={1} max={4} onChange={(value) => { setPoolStride(value); setPosition2d(0) }} />
           </div>
+          <div className="position-control pool-position-control"><div className="position-heading"><span>POSITION {safePoolPosition + 1} / {poolPositions}</span><span>SORTIE {pooling.length}×{pooling[0]?.length ?? 0}</span></div><RangeControl label="" value={safePoolPosition} min={0} max={Math.max(0, poolPositions - 1)} onChange={setPosition2d} hideValue /></div>
           <div className="visual-row matrix-visual-row pool-visual-row">
             <div className="matrix-block"><div className="block-heading"><span className="mini-label">IMAGE D’ENTRÉE · 7×7</span><span className="legend"><i /> FENÊTRE</span></div><MatrixGrid values={input2d} active={[Math.floor(safePoolPosition / Math.max(1, pooling[0]?.length ?? 1)) * poolStride, (safePoolPosition % Math.max(1, pooling[0]?.length ?? 1)) * poolStride, poolSize, poolSize]} kernelSize={poolSize} /></div>
-            <div className="pool-equation"><span className="pool-symbol">{poolMode === 'max' ? 'max' : 'avg'}</span><span>({Array.from({ length: poolSize * poolSize }, (_, index) => `x${index + 1}`).join(', ')})</span><b>→</b><strong>{formatNumber(pooling[Math.floor(safePoolPosition / (pooling[0]?.length ?? 1))]?.[safePoolPosition % (pooling[0]?.length ?? 1)] ?? 0)}</strong></div>
+            <div className="pool-equation"><span className="pool-symbol">{poolMode === 'max' ? 'max' : 'avg'}</span><span>({poolSize * poolSize <= 4 ? Array.from({ length: poolSize * poolSize }, (_, index) => `x${index + 1}`).join(', ') : `x1, …, x${poolSize * poolSize}`})</span><b>→</b><strong>{formatNumber(pooling[Math.floor(safePoolPosition / (pooling[0]?.length ?? 1))]?.[safePoolPosition % (pooling[0]?.length ?? 1)] ?? 0)}</strong></div>
             <div className="pool-feature-map" style={{ '--pool-columns': pooling[0]?.length ?? 0 } as React.CSSProperties}>
               <FeatureMap values={pooling} position={safePoolPosition} completed label="SORTIE POOLING" />
             </div>
           </div>
-          <div className="position-control pool-position-control"><div className="position-heading"><span>POSITION {safePoolPosition + 1} / {poolPositions}</span><span>SORTIE {pooling.length}×{pooling[0]?.length ?? 0}</span></div><RangeControl label="" value={safePoolPosition} min={0} max={Math.max(0, poolPositions - 1)} onChange={setPosition2d} hideValue /></div>
         </section>
       )}
 
       {page === 'transpose' && (
         <section className="panel lesson-panel lesson-panel-transpose">
-          <div className="transpose-steps"><div className="transpose-step"><span className="step">1</span><div><strong>Entrée 4×4</strong><span>Valeurs de départ</span></div><MatrixGrid values={input2d.slice(0, 4).map((row) => row.slice(0, 4))} /></div><span className="step-arrow">→</span><div className="transpose-step"><span className="step">2</span><div><strong>Insertion de zéros</strong><span>Entre chaque valeur</span></div><MatrixGrid values={transposedInput.slice(0, 7).map((row) => row.slice(0, 7))} className="zero-grid" /></div></div>
           <div className="size-picker"><span className="mini-label">KERNEL PARTAGÉ AVEC CONVOLUTION 2D</span>{[3, 4, 5, 6].map((size) => <button type="button" className={`choice-button ${kernelSize === size ? 'active-choice' : ''}`} onClick={() => changeKernelSize(size)} key={size}>{size}×{size}</button>)}</div>
-          <div className="visual-row matrix-visual-row transpose-output">
-            <div className="kernel-editor"><span className="mini-label">KERNEL w</span><div className="kernel-edit-grid" style={{ gridTemplateColumns: `repeat(${kernelSize}, minmax(28px, 1fr))` }}>{resizedKernel.flatMap((row, y) => row.map((value, x) => <button type="button" className="kernel-value" key={`${y}-${x}`} onClick={() => updateKernelValue(y, x, value === 1 ? -1 : value + 1)}>{formatNumber(value)}</button>))}</div><span className="hint">Les poids sont partagés avec la page convolution 2D.</span></div>
+          <div className="position-control"><div className="position-heading"><span>POSITION {transposeIndex + 1} / {transposedResult.length * transposeCols}</span><span>SORTIE {transposedResult.length}×{transposeCols} = (7−1)+{kernelSize}</span></div><RangeControl label="Balayer la sortie" value={transposeIndex} min={0} max={Math.max(0, transposedResult.length * transposeCols - 1)} onChange={setPosition2d} /></div>
+          <div className="visual-row matrix-visual-row transpose-output" style={{ '--transpose-cell': `${Math.min(30, Math.floor(315 / transposedResult.length))}px` } as CSSProperties}>
+            <div className="matrix-block transpose-input"><div className="block-heading"><span className="mini-label">IMAGE D’ENTRÉE · 7×7</span></div><MatrixGrid values={input2d} /></div>
+            <div className="kernel-editor"><span className="mini-label">KERNEL w</span><div className="kernel-edit-grid" style={gridStyle(kernelSize)}>{resizedKernel.flatMap((row, y) => row.map((value, x) => <button type="button" className="kernel-value" key={`${y}-${x}`} onClick={() => updateKernelValue(y, x, value === 1 ? -1 : value + 1)}>{formatNumber(value)}</button>))}</div><span className="hint">Les poids sont partagés avec la page convolution 2D.</span></div>
             <FeatureMap values={transposedResult} position={transposeIndex} completed label="SORTIE TRANSPOSED CONV" />
           </div>
-          <div className="position-control"><div className="position-heading"><span>POSITION {transposeIndex + 1} / {transposedResult.length * transposeCols}</span><span>SORTIE {transposedResult.length}×{transposeCols}</span></div><RangeControl label="Balayer la sortie" value={transposeIndex} min={0} max={Math.max(0, transposedResult.length * transposeCols - 1)} onChange={setPosition2d} /></div>
-          <div className="calculation-detail"><span className="mini-label">CONVOLUTION AU POINT ({transposeRow + 1}, {transposeCol + 1})</span><Calculation terms={transposeTerms} result={transposedResult[transposeRow]?.[transposeCol] ?? 0} /></div>
-          <p className="pool-explanation">La convolution transposée répartit les valeurs d’entrée dans une grille plus large, puis applique un kernel appris. Ce n’est pas l’inverse exact d’une convolution.</p>
-          <p className="takeaway">À retenir : la convolution transposée apprend une projection qui augmente la résolution spatiale.</p>
+          <div className="transpose-result"><span className="transpose-result-label">Point ({transposeRow + 1}, {transposeCol + 1}) : {transposeTerms.join(' + ')} = <strong>{formatNumber(transposedResult[transposeRow]?.[transposeCol] ?? 0)}</strong></span></div>
         </section>
       )}
 

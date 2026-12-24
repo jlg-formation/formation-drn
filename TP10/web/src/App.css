@@ -24,7 +24,6 @@
 .panel-heading, .panel-heading > div { display: flex; align-items: center; }
 .panel-heading { justify-content: space-between; gap: 12px; }
 .panel-heading > div { gap: 10px; }
-.step { display: grid; place-items: center; flex: 0 0 auto; width: 26px; height: 26px; border-radius: 8px; background: #edf5f0; color: #41816b; font: 11px 'DM Mono', monospace; }
 .panel-heading h2 { margin: 0; color: #34473f; font: 600 15px 'Space Grotesk', sans-serif; }
 .tag { padding: 5px 8px; border-radius: 5px; color: #5e8d78; background: #eff6f1; font: 9px 'DM Mono', monospace; letter-spacing: .45px; }
 .signal-setup { display: flex; justify-content: center; gap: 44px; margin: 5px auto 4px; padding: 5px; border: 1px solid #edf0ec; border-radius: 10px; background: #fcfdfb; }
@@ -56,9 +55,9 @@
 .lesson-panel-pooling .pool-controls { justify-content: flex-start; margin: 4px 0 8px; }
 .lesson-panel-pooling .pool-controls .size-picker { justify-content: flex-start; }
 .lesson-panel-pooling .pool-controls .range-control { max-width: 180px; }
-.lesson-panel-pooling .matrix-visual-row { grid-template-columns: minmax(0, 1fr) minmax(160px, 220px) minmax(0, 1fr); gap: clamp(18px, 3vw, 40px); margin-top: 12px; }
-.lesson-panel-pooling .matrix-visual-row > .matrix-block { max-width: 430px; }
-.lesson-panel-pooling .matrix-visual-row > .matrix-block > .matrix-grid { width: min(100%, 430px); justify-self: start; }
+.lesson-panel-pooling .matrix-visual-row { grid-template-columns: minmax(0, 1fr) minmax(160px, 220px) minmax(0, 1fr); gap: clamp(18px, 3vw, 40px); margin-top: 0; }
+.lesson-panel-pooling .matrix-visual-row > .matrix-block { max-width: 360px; }
+.lesson-panel-pooling .matrix-visual-row > .matrix-block > .matrix-grid { width: min(100%, 360px); justify-self: start; }
 .lesson-panel-pooling .matrix-visual-row > .pool-equation { align-self: start; justify-self: center; display: flex; flex-direction: row; align-items: center; gap: 10px; padding-top: 30px; white-space: nowrap; }
 .lesson-panel-pooling .pool-equation > span:not(.pool-symbol) { color: #78877e; font: 10px 'DM Mono', monospace; }
 .lesson-panel-pooling .pool-equation b { font-size: 15px; }
@@ -70,20 +69,28 @@
 .lesson-panel-pooling .matrix-visual-row > .feature-wrap .feature-cell { width: 34px; min-width: 34px; height: 30px; aspect-ratio: auto; font-size: 15px; font-weight: 700; }
 .lesson-panel-pooling .position-control { border: 0; border-radius: 0; background: transparent; padding-left: 0; padding-right: 0; }
 .lesson-panel-pooling { display: flex; flex-direction: column; }
-.lesson-panel-pooling .pool-position-control { margin-top: 18px; width: 100%; }
+.lesson-panel-pooling .pool-position-control { margin: 0 0 12px; width: 100%; }
 .lesson-panel-pooling .pool-explanation { text-align: left; }
 .lesson-panel-pooling .takeaway { border-radius: 0; }
-.lesson-panel-transpose .transpose-steps { justify-content: flex-start; transform: none; margin: 8px 0 10px; gap: 30px; }
-.lesson-panel-transpose .size-picker { justify-content: flex-start; margin: 6px 0 8px; }
-.lesson-panel-transpose .transpose-output { display: grid; width: 100%; grid-template-columns: minmax(180px, 240px) minmax(0, 1fr); justify-content: stretch; align-items: start; gap: clamp(20px, 4vw, 64px); margin-top: 8px; }
+.lesson-panel-transpose .size-picker { justify-content: flex-start; margin: 2px 0 6px; }
+.lesson-panel-transpose .transpose-output { display: grid; width: 100%; grid-template-columns: minmax(140px, 210px) minmax(180px, 290px) minmax(0, 1fr); justify-content: stretch; align-items: start; gap: clamp(16px, 3vw, 48px); margin-top: 4px; }
+.lesson-panel-transpose .transpose-input .matrix-grid { width: 100%; max-width: 210px; }
 .lesson-panel-transpose .transpose-output .kernel-editor { justify-items: start; align-items: start; }
-.lesson-panel-transpose .transpose-output .kernel-edit-grid { width: min(100%, 240px); }
+.lesson-panel-transpose .transpose-output .kernel-edit-grid { width: min(100%, 290px); }
 .lesson-panel-transpose .transpose-output .feature-wrap { display: flex; flex-direction: column; align-items: stretch; width: 100%; min-width: 0; max-width: none; }
-.lesson-panel-transpose .transpose-output .feature-grid { display: grid; width: min(100%, 650px); min-width: 0; grid-template-columns: repeat(auto-fit, minmax(24px, 1fr)) !important; }
-.lesson-panel-transpose .transpose-output .feature-cell { min-width: 24px; width: 100%; height: 24px; aspect-ratio: auto; }
+.lesson-panel-transpose .transpose-output .feature-grid { display: grid; width: max-content; min-width: 0; }
+.lesson-panel-transpose .transpose-output .feature-cell { min-width: var(--transpose-cell, 17px); width: var(--transpose-cell, 17px); height: var(--transpose-cell, 17px); aspect-ratio: 1; }
+.lesson-panel-transpose .transpose-output .feature-wrap .feature-cell { min-width: var(--transpose-cell, 17px); }
+.lesson-panel-transpose .transpose-result { margin-top: auto; padding-top: 4px; border-top: 1px solid #eceff3; color: #8a94a0; font: 400 10px/1.35 'DM Mono', monospace; overflow-wrap: anywhere; }
+.lesson-panel-transpose .transpose-result strong { color: #5f6f86; font-weight: 500; }
 .lesson-panel-transpose .transpose-output .kernel-editor .mini-label,
 .lesson-panel-transpose .transpose-output .feature-wrap .mini-label { text-align: left; }
-.lesson-panel-transpose .position-control { margin-top: 12px; }
+/* Les trois colonnes partagent le même en-tête (hauteur, marges, espacement) pour que les grilles démarrent à la même ligne. */
+.lesson-panel-transpose .transpose-output > * { gap: 8px; margin: 0; padding: 0; align-self: start; }
+.lesson-panel-transpose .transpose-output .mini-label,
+.lesson-panel-transpose .transpose-output .block-heading { display: block; height: 14px; margin: 0; line-height: 14px; text-align: left; }
+.lesson-panel-transpose .transpose-output .kernel-edit-grid { margin: 0; }
+.lesson-panel-transpose .position-control { margin: 0 0 8px; }
 .lesson-panel-transpose .position-control { border: 0; border-radius: 0; background: transparent; padding-left: 0; padding-right: 0; }
 .lesson-panel-transpose .calculation-card { border-radius: 0; box-shadow: none; }
 .lesson-panel-transpose .pool-explanation { text-align: left; }
@@ -177,15 +184,15 @@
 .transpose-output .matrix-block { min-width: 0; width: auto; }
 .transpose-output .matrix-cell { min-width: 2px; }
 .transpose-output .feature-grid { min-width: 0; gap: 1px; }
-.transpose-output .kernel-editor { min-width: 0; width: auto; }
+.transpose-output .kernel-editor { min-width: 0; width: 100%; }
 .matrix-visual-row > .matrix-block > .block-heading { flex-wrap: wrap; }
 .matrix-block { display: grid; gap: 8px; width: 100%; max-width: none; container-type: inline-size; }
 .block-heading { display: flex; justify-content: space-between; align-items: center; gap: 9px; }
 .legend { color: #7d8b82; font-size: 9px; }
 .legend i { display: inline-block; width: 8px; height: 8px; margin-right: 4px; border: 1px solid #78a8ed; background: #eaf3ff; vertical-align: -1px; }
-.kernel-editor { display: grid; justify-items: center; align-content: start; gap: 8px; width: 100%; }
+.kernel-editor { display: grid; justify-items: center; align-content: start; gap: 8px; width: 100%; container-type: inline-size; }
 .kernel-edit-grid { display: grid; gap: 3px; width: min(100%, 185px); }
-.kernel-value { aspect-ratio: 1; padding: 2px; border: 1px solid #9db8ec; border-radius: 4px; color: #165bc2; background: #eaf2ff; font: 500 11px 'DM Mono', monospace; }
+.kernel-value { aspect-ratio: 1; padding: 2px; border: 1px solid #9db8ec; border-radius: 4px; color: #165bc2; background: #eaf2ff; font-family: 'DM Mono', monospace; font-weight: 500; font-size: clamp(14px, calc(min(100cqi, 185px) / var(--cols, 3) * .4), 26px); }
 .kernel-value:hover { background: #d9e8ff; }
 .hint { max-width: 190px; color: #9aa49d; text-align: center; font-size: 9px; line-height: 1.4; }
 .position-control { margin: 5px auto 0; padding: 5px 9px; border: 1px solid #edf0ec; border-radius: 9px; background: #fbfcfa; }
@@ -204,14 +211,6 @@
 .pool-equation b { color: #91a097; font-size: 20px; }
 .pool-equation strong { color: #155ec5; font: 700 20px 'Space Grotesk', sans-serif; }
 .pool-explanation { margin: 6px 0 0; color: #75847b; text-align: center; font-size: 9px; line-height: 1.3; }
-.transpose-steps { display: flex; justify-content: center; align-items: center; gap: 12px; margin: 2px 0 1px; transform: scale(.42); transform-origin: top center; margin-bottom: -100px; }
-.transpose-step { display: grid; grid-template-columns: auto 1fr; align-items: center; gap: 6px 9px; }
-.transpose-step > div:not(.matrix-grid) { display: grid; gap: 3px; }
-.transpose-step strong { color: #486054; font-size: 11px; }
-.transpose-step span:not(.step) { color: #98a39c; font-size: 9px; }
-.transpose-step > .matrix-grid { grid-column: 1 / -1; max-width: 125px; }
-.zero-grid .matrix-cell { min-width: 18px; }
-.step-arrow { color: #a1aea5; font-size: 22px; }
 .transpose-output { align-items: flex-start; margin-top: 5px; }
 .transpose-output .feature-wrap { max-width: 70px; }
 footer { flex: 0 0 20px; padding: 5px 0 0; color: #a2aaa4; text-align: left; font: 8px 'DM Mono', monospace; letter-spacing: 1px; }
@@ -219,7 +218,6 @@ footer { flex: 0 0 20px; padding: 5px 0 0; color: #a2aaa4; text-align: left; fon
 .matrix-visual-row .matrix-block { max-width: none; }
 .matrix-visual-row .matrix-block > .matrix-grid { width: min(100%, 560px); max-width: none; justify-self: center; }
 .matrix-visual-row .feature-cell { min-width: 2px; }
-.transpose-steps .matrix-cell { min-width: 9px; }
 .matrix-visual-row .matrix-block > .matrix-grid.padded-grid { width: min(100%, 560px); max-width: none; }
 .matrix-visual-row .matrix-block > .matrix-grid.padded-grid .matrix-cell { width: auto; min-width: 0; height: auto; aspect-ratio: 1; }
 .matrix-visual-row .feature-wrap .feature-cell { min-width: 18px; }
