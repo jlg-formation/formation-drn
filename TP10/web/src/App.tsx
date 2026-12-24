@@ -1,4 +1,4 @@
-import { useMemo, useState, type CSSProperties } from 'react'
+import { useEffect, useMemo, useState, type CSSProperties } from 'react'
 import './App.css'
 
 type Page = '1d' | '2d' | 'pooling' | 'transpose'
@@ -41,7 +41,7 @@ const pageInfo: Record<Page, { label: string; title: string; subtitle: string }>
   transpose: {
     label: '04 · CONVOLUTION TRANSPOSÉE',
     title: 'Étendre la représentation.',
-    subtitle: 'Appliquez le kernel retourné sur l’entrée, bordée de zéros, pour agrandir la sortie.',
+    subtitle: 'Chaque pixel d’entrée dépose une copie pondérée du kernel sur la sortie, qui se construit pas à pas.',
   },
 }
 
@@ -229,6 +229,7 @@ function App() {
   const [poolSize, setPoolSize] = useState(2)
   const [poolStride, setPoolStride] = useState(2)
   const [poolMode, setPoolMode] = useState<'max' | 'average'>('max')
+  const [playing, setPlaying] = useState(false)
 
   const activePage = pageInfo[page]
   const input2d = useMemo(() => image, [])
@@ -286,24 +287,51 @@ function App() {
   const safePoolPosition = Math.min(position2d, Math.max(0, poolPositions - 1))
 
   // Stride fixé à 1 : pas d'insertion de zéros, l'entrée transposée est l'image d'entrée.
-  const transposedInput = input2d
-  // La convolution transposée (forme "scatter") équivaut à une corrélation avec le noyau retourné.
-  const flippedKernel = useMemo(() => [...resizedKernel].reverse().map((row) => [...row].reverse()), [resizedKernel])
-  const transposedResult = useMemo(() => convolution2d(transposedInput, flippedKernel, 1, kernelSize - 1, 1), [transposedInput, flippedKernel, kernelSize])
-  const transposeIndex = Math.min(position2d, Math.max(0, transposedResult.length * (transposedResult[0]?.length ?? 0) - 1))
+  // Résultat final identique à une corrélation avec le noyau retourné (forme "gather").
+  const transposedResult = useMemo(() => {
+    const flippedKernel = [...resizedKernel].reverse().map((row) => [...row].reverse())
+    return convolution2d(input2d, flippedKernel, 1, kernelSize - 1, 1)
+  }, [input2d, resizedKernel, kernelSize])
   const transposeCols = transposedResult[0]?.length ?? 0
-  const transposeRow = transposeCols ? Math.floor(transposeIndex / transposeCols) : 0
-  const transposeCol = transposeCols ? transposeIndex % transposeCols : 0
-  const transposeTerms = flippedKernel.flatMap((row, ky) => row.map((weight, kx) => {
-    const iy = transposeRow + ky - (kernelSize - 1)
-    const ix = transposeCol + kx - (kernelSize - 1)
-    const pixel = transposedInput[iy]?.[ix] ?? 0
-    return formatTerm(pixel, weight)
-  }))
+  const transposeInputSteps = input2d.length * (input2d[0]?.length ?? 0)
+  // Une position de plus que les pixels d'entrée : la sortie complète, sans ombre.
+  const transposeSteps = transposeInputSteps + 1
+  const transposeStep = Math.min(position2d, transposeSteps - 1)
+  const isFinal = transposeStep >= transposeInputSteps
+  const sourceIndex = Math.min(transposeStep, transposeInputSteps - 1)
+  const sourceRow = Math.floor(sourceIndex / input2d[0].length)
+  const sourceCol = sourceIndex % input2d[0].length
+  const sourceValue = input2d[sourceRow][sourceCol]
+  // Forme "scatter" : chaque pixel d'entrée dépose v × kernel sur la sortie, jusqu'à l'étape courante.
+  const { accumulated, touched } = useMemo(() => {
+    const accumulated = transposedResult.map((row) => row.map(() => 0))
+    const touched = transposedResult.map((row) => row.map(() => false))
+    for (let step = 0; step <= sourceIndex; step++) {
+      const iy = Math.floor(step / input2d[0].length)
+      const ix = step % input2d[0].length
+      const value = input2d[iy][ix]
+      resizedKernel.forEach((row, ky) => row.forEach((weight, kx) => {
+        accumulated[iy + ky][ix + kx] += value * weight
+        touched[iy + ky][ix + kx] = true
+      }))
+    }
+    return { accumulated, touched }
+  }, [input2d, resizedKernel, transposedResult, sourceIndex])
+
+  useEffect(() => {
+    if (!playing) return
+    if (transposeStep >= transposeSteps - 1) {
+      setPlaying(false)
+      return
+    }
+    const timer = window.setTimeout(() => setPosition2d(transposeStep + 1), 350)
+    return () => window.clearTimeout(timer)
+  }, [playing, transposeStep, transposeSteps])
 
   const switchPage = (next: Page) => {
     setPage(next)
     setPosition2d(0)
+    setPlaying(false)
   }
   const changeKernelSize = (size: number) => {
     setKernelSize(size)
@@ -407,13 +435,28 @@ function App() {
       {page === 'transpose' && (
         <section className="panel lesson-panel lesson-panel-transpose">
           <div className="size-picker"><span className="mini-label">KERNEL PARTAGÉ AVEC CONVOLUTION 2D</span>{[3, 4, 5, 6].map((size) => <button type="button" className={`choice-button ${kernelSize === size ? 'active-choice' : ''}`} onClick={() => changeKernelSize(size)} key={size}>{size}×{size}</button>)}</div>
-          <div className="position-control"><div className="position-heading"><span>POSITION {transposeIndex + 1} / {transposedResult.length * transposeCols}</span><span>SORTIE {transposedResult.length}×{transposeCols} = (7−1)+{kernelSize}</span></div><RangeControl label="Balayer la sortie" value={transposeIndex} min={0} max={Math.max(0, transposedResult.length * transposeCols - 1)} onChange={setPosition2d} /></div>
+          <div className="position-control"><div className="position-heading"><span>ÉTAPE {transposeStep + 1} / {transposeSteps}</span><span>SORTIE {transposedResult.length}×{transposeCols} = (7−1)+{kernelSize}</span></div><button type="button" className="choice-button play-button" onClick={() => { if (!playing && transposeStep >= transposeSteps - 1) setPosition2d(0); setPlaying(!playing) }}>{playing ? 'Pause' : 'Lecture'}</button><RangeControl label="Avancement" value={transposeStep} min={0} max={transposeSteps - 1} hideValue onChange={(value) => { setPlaying(false); setPosition2d(value) }} /></div>
           <div className="visual-row matrix-visual-row transpose-output" style={{ '--transpose-cell': `${Math.min(30, Math.floor(315 / transposedResult.length))}px` } as CSSProperties}>
-            <div className="matrix-block transpose-input"><div className="block-heading"><span className="mini-label">IMAGE D’ENTRÉE · 7×7</span></div><MatrixGrid values={input2d} /></div>
+            <div className="matrix-block transpose-input"><div className="block-heading"><span className="mini-label">IMAGE D’ENTRÉE · 7×7</span></div><MatrixGrid values={input2d} active={isFinal ? null : [sourceRow, sourceCol, sourceRow, sourceCol]} kernelSize={1} /></div>
             <div className="kernel-editor"><span className="mini-label">KERNEL w</span><div className="kernel-edit-grid" style={gridStyle(kernelSize)}>{resizedKernel.flatMap((row, y) => row.map((value, x) => <button type="button" className="kernel-value" key={`${y}-${x}`} onClick={() => updateKernelValue(y, x, value === 1 ? -1 : value + 1)}>{formatNumber(value)}</button>))}</div><span className="hint">Les poids sont partagés avec la page convolution 2D.</span></div>
-            <FeatureMap values={transposedResult} position={transposeIndex} completed label="SORTIE TRANSPOSED CONV" />
+            <div className="feature-wrap">
+              <p className="mini-label">{isFinal ? 'SORTIE COMPLÈTE' : 'SORTIE EN CONSTRUCTION'}</p>
+              <div className="matrix-grid feature-grid" style={gridStyle(transposeCols)}>
+                {accumulated.flatMap((row, y) =>
+                  row.map((value, x) => {
+                    const inShadow = !isFinal && y >= sourceRow && y < sourceRow + kernelSize && x >= sourceCol && x < sourceCol + kernelSize
+                    const filled = touched[y][x]
+                    return (
+                      <div className={`matrix-cell feature-cell ${filled ? 'filled-cell' : ''} ${inShadow ? 'shadow-cell' : ''}`} key={`${y}-${x}`} title={`Cumul : ${formatNumber(value)}`}>
+                        {inShadow ? formatNumber(sourceValue * resizedKernel[y - sourceRow][x - sourceCol]) : filled ? formatNumber(value) : '·'}
+                      </div>
+                    )
+                  }),
+                )}
+              </div>
+            </div>
           </div>
-          <div className="transpose-result"><span className="transpose-result-label">Point ({transposeRow + 1}, {transposeCol + 1}) : {transposeTerms.join(' + ')} = <strong>{formatNumber(transposedResult[transposeRow]?.[transposeCol] ?? 0)}</strong></span></div>
+          <div className="transpose-result"><span className="transpose-result-label">{isFinal ? `Résultat final : les ${transposeInputSteps} pixels ont été traités. La sortie équivaut à une corrélation avec le kernel retourné.` : `Pixel (${sourceRow + 1}, ${sourceCol + 1}) = ${sourceValue} : ajout de ${sourceValue} × kernel sur la zone ombrée (lignes ${sourceRow + 1}–${sourceRow + kernelSize}, colonnes ${sourceCol + 1}–${sourceCol + kernelSize}).`}</span></div>
         </section>
       )}
 

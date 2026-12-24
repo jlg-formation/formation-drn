@@ -163,6 +163,8 @@
 .feature-cell { min-width: 24px; color: #a4aea7; background: #f6f8f5; }
 .filled-cell { color: #2161c2; background: #eaf2ff; border-color: #c9daf5; }
 .active-feature { outline: 2px solid #2878e2; outline-offset: -2px; }
+.shadow-cell { color: #b4551a; background: #fff3e6; outline: 2px dashed #e0823a; outline-offset: -2px; }
+.lesson-panel-transpose .play-button { margin-bottom: 6px; }
 .fact-grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 6px; margin-top: 4px; }
 .info-card { padding: 5px 8px; border: 1px solid #e7ece7; border-radius: 9px; background: #fbfcfa; }
 .info-card h3 { margin: 0 0 5px; color: #2464be; font: 600 10px 'Space Grotesk', sans-serif; }
