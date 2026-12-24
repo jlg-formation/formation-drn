@@ -1,4 +1,4 @@
-import { useMemo, useState } from 'react'
+import { useMemo, useState, type CSSProperties } from 'react'
 import './App.css'
 
 type Page = '1d' | '2d' | 'pooling' | 'transpose'
@@ -93,38 +93,40 @@ function formatNumber(value: number) {
   return Number.isInteger(value) ? String(value) : value.toFixed(2).replace(/\.?0+$/, '')
 }
 
+function gridStyle(columns: number) {
+  // --cols permet au CSS de dimensionner la police des cellules selon la largeur réelle de la grille.
+  return { gridTemplateColumns: `repeat(${columns}, minmax(0, 1fr))`, '--cols': columns } as CSSProperties
+}
+
 function MatrixGrid({
   values,
   active,
-  visited,
   kernelSize,
   dilation = 1,
+  padding = 0,
   className = '',
 }: {
   values: Matrix
   active?: [number, number, number, number] | null
-  visited?: Set<string>
   kernelSize?: number
   dilation?: number
+  padding?: number
   className?: string
 }) {
   return (
-    <div className={`matrix-grid ${className}`} style={{ gridTemplateColumns: `repeat(${values[0]?.length ?? 1}, minmax(0, 1fr))` }}>
+    <div className={`matrix-grid ${className}`} style={gridStyle(values[0]?.length ?? 1)}>
       {values.flatMap((row, y) =>
         row.map((value, x) => {
           const inKernel = active
-            ? active[2] > 0 && active[3] > 0
-              ? y >= active[0] && y < active[0] + active[2] && x >= active[1] && x < active[1] + active[3]
-              : Array.from({ length: kernelSize ?? 1 }, (_, index) => active[0] + index * dilation).includes(y) &&
-                Array.from({ length: kernelSize ?? 1 }, (_, index) => active[1] + index * dilation).includes(x)
+            ? Array.from({ length: kernelSize ?? 1 }, (_, index) => active[0] + index * dilation).includes(y) &&
+              Array.from({ length: kernelSize ?? 1 }, (_, index) => active[1] + index * dilation).includes(x)
             : false
           const isActive = active ? y === active[0] && x === active[1] : false
-          const wasVisited = visited?.has(`${y},${x}`) ?? false
-          const isPadding = className.includes('padded-grid') && className.includes('padding-active') &&
-            (y < 1 || x < 1 || y >= values.length - 1 || x >= row.length - 1)
+          const isPadding = padding > 0 &&
+            (y < padding || x < padding || y >= values.length - padding || x >= row.length - padding)
           return (
             <div
-              className={`matrix-cell ${isPadding ? 'padding-cell' : ''} ${inKernel ? 'in-kernel' : ''} ${isActive ? 'active-cell' : ''} ${wasVisited ? 'visited-cell' : ''}`}
+              className={`matrix-cell ${isPadding ? 'padding-cell' : ''} ${inKernel ? 'in-kernel' : ''} ${isActive ? 'active-cell' : ''}`}
               key={`${y}-${x}`}
             >
               {formatNumber(value)}
@@ -151,7 +153,7 @@ function FeatureMap({
   return (
     <div className="feature-wrap">
       <p className="mini-label">{label}</p>
-      <div className="matrix-grid feature-grid" style={{ gridTemplateColumns: `repeat(${columns}, minmax(0, 1fr))` }}>
+      <div className="matrix-grid feature-grid" style={gridStyle(columns)}>
         {values.flatMap((row, y) =>
           row.map((value, x) => {
             const index = y * columns + x
@@ -199,6 +201,10 @@ function ParameterControls({
       <RangeControl label="Dilatation" value={dilation} min={1} max={3} onChange={setDilation} />
     </div>
   )
+}
+
+function formatTerm(pixel: number, weight: number) {
+  return weight < 0 ? `${pixel}×(${weight})` : `${pixel}×${weight}`
 }
 
 function Calculation({ terms, result }: { terms: string[]; result: number }) {
@@ -258,13 +264,13 @@ function App() {
       const iy = activeInputRow + ky * dilation
       const ix = activeInputCol + kx * dilation
       const pixel = paddedInput2d[iy]?.[ix] ?? 0
-      terms2d.push(`${pixel}×${resizedKernel[ky][kx]}`)
+      terms2d.push(formatTerm(pixel, resizedKernel[ky][kx]))
     }
   }
   const activeTerms1d = kernel1d.map((weight, k) => {
     const index = safePosition1d * stride + k * dilation - padding
     const inputValue = index >= 0 && index < signal.length ? signal[index] : 0
-    return `${inputValue}×${weight}`
+    return formatTerm(inputValue, weight)
   })
   const pooling = useMemo(() => {
     const rows = outputSize(input2d.length, poolSize, poolStride, 0, 1)
@@ -285,18 +291,20 @@ function App() {
     )
     return expanded
   }, [input2d])
-  const transposedResult = useMemo(() => convolution2d(transposedInput, resizedKernel, 1, kernelSize - 1, 1), [transposedInput, resizedKernel, kernelSize])
+  // La convolution transposée (forme "scatter") équivaut à une corrélation avec le noyau retourné.
+  const flippedKernel = useMemo(() => [...resizedKernel].reverse().map((row) => [...row].reverse()), [resizedKernel])
+  const transposedResult = useMemo(() => convolution2d(transposedInput, flippedKernel, 1, kernelSize - 1, 1), [transposedInput, flippedKernel, kernelSize])
   const transposeIndex = Math.min(position2d, Math.max(0, transposedResult.length * (transposedResult[0]?.length ?? 0) - 1))
   const transposeCols = transposedResult[0]?.length ?? 0
   const transposeRow = transposeCols ? Math.floor(transposeIndex / transposeCols) : 0
   const transposeCol = transposeCols ? transposeIndex % transposeCols : 0
   const transposeTerms: string[] = []
-  for (let ky = 0; ky < resizedKernel.length; ky++) {
-    for (let kx = 0; kx < resizedKernel[ky].length; kx++) {
+  for (let ky = 0; ky < flippedKernel.length; ky++) {
+    for (let kx = 0; kx < flippedKernel[ky].length; kx++) {
       const iy = transposeRow + ky - (kernelSize - 1)
       const ix = transposeCol + kx - (kernelSize - 1)
       const pixel = iy >= 0 && iy < transposedInput.length && ix >= 0 && ix < transposedInput[0].length ? transposedInput[iy][ix] : 0
-      transposeTerms.push(`${pixel}×${resizedKernel[ky][kx]}`)
+      transposeTerms.push(formatTerm(pixel, flippedKernel[ky][kx]))
     }
   }
 
@@ -372,7 +380,7 @@ function App() {
           <div className="size-picker"><span className="mini-label">TAILLE DU KERNEL</span>{[3, 4, 5, 6].map((size) => <button type="button" className={`choice-button ${kernelSize === size ? 'active-choice' : ''}`} onClick={() => changeKernelSize(size)} key={size}>{size}×{size}</button>)}</div>
           <ParameterControls stride={stride} padding={padding} dilation={dilation} setStride={(value) => { setStride(value); setPosition2d(0) }} setPadding={(value) => { setPadding(value); setPosition2d(0) }} setDilation={(value) => { setDilation(value); setPosition2d(0) }} />
           <div className="visual-row matrix-visual-row">
-            <div className="matrix-block"><div className="block-heading"><span className="mini-label">{padding > 0 ? `IMAGE + PADDING · ${paddedInput2d.length}×${paddedInput2d[0]?.length ?? 0}` : 'IMAGE D’ENTRÉE · 7×7'}</span><span className="legend"><i /> KERNEL ACTIF</span></div><MatrixGrid values={paddedInput2d} active={[activeInputRow, activeInputCol, activeRow, activeCol]} kernelSize={kernelSize} dilation={dilation} className={`padded-grid padding-${padding} ${padding > 0 ? 'padding-active' : ''}`} /></div>
+            <div className="matrix-block"><div className="block-heading"><span className="mini-label">{padding > 0 ? `IMAGE + PADDING · ${paddedInput2d.length}×${paddedInput2d[0]?.length ?? 0}` : 'IMAGE D’ENTRÉE · 7×7'}</span><span className="legend"><i /> KERNEL ACTIF</span></div><MatrixGrid values={paddedInput2d} active={[activeInputRow, activeInputCol, activeRow, activeCol]} kernelSize={kernelSize} dilation={dilation} padding={padding} className={`padded-grid padding-${padding} ${padding > 0 ? 'padding-active' : ''}`} /></div>
             <div className="kernel-editor"><span className="mini-label">KERNEL w · CLIQUEZ POUR MODIFIER</span><div className="kernel-edit-grid" style={{ gridTemplateColumns: `repeat(${kernelSize}, minmax(28px, 1fr))` }}>{resizedKernel.flatMap((row, y) => row.map((value, x) => <button type="button" className="kernel-value" key={`${y}-${x}`} aria-label={`Kernel ligne ${y + 1}, colonne ${x + 1}: ${value}; cliquer pour changer`} onClick={() => updateKernelValue(y, x, value === 1 ? -1 : value + 1)}>{formatNumber(value)}</button>))}</div><span className="hint">Cliquez une valeur pour la modifier.</span></div>
             <FeatureMap values={result2d} position={safePosition2d} completed label="FEATURE MAP · SORTIE" />
           </div>
