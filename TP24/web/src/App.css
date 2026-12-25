@@ -65,7 +65,7 @@ h2 {
 
 .contenu {
   display: grid;
-  grid-template-columns: minmax(0, 1fr) 270px 290px;
+  grid-template-columns: minmax(0, 1fr) 290px;
   grid-template-rows: minmax(0, 1fr);
   gap: 0.75rem;
   min-height: 0;

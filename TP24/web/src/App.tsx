@@ -1,110 +1,75 @@
-import { useEffect, useRef, useState } from 'react'
-import * as tf from '@tensorflow/tfjs'
-import { Breakout, COLONNES, HAUTEUR, LARGEUR, LARGEUR_RAQUETTE, LIGNES } from './game/breakout'
+import { useEffect, useRef, useState, type ChangeEvent } from 'react'
+import { Breakout, HAUTEUR, LARGEUR, LARGEUR_RAQUETTE } from './game/breakout'
 import { dessiner } from './game/rendu'
-import { AgentDQN } from './agent/dqn'
-import { Entrainement, type Statistiques } from './agent/entrainement'
+import { chargerModelePython } from './agent/modele-python'
 import PageExplication from './PageExplication'
 import './App.css'
 
-type Mode = 'arret' | 'entrainement' | 'observation' | 'jeu'
+type Mode = 'arret' | 'modele' | 'jeu'
 type Vue = 'jeu' | 'explication'
 
-const SCORE_MAXIMAL = LIGNES * COLONNES
-/** Cadence de l'observation : nombre de pas de jeu calculés à chaque image. */
-const PAS_OBSERVATION_PAR_IMAGE = 20
-const STATISTIQUES_INITIALES: Statistiques = {
-  episodes: 0,
-  pas: 0,
-  epsilon: 1,
-  meilleurScore: 0,
-  scoreMoyen: 0,
-  scores: [],
-  perte: null,
-}
-
-function CourbeScores({ scores }: { scores: number[] }) {
-  if (scores.length < 2) {
-    return <p className="aide">La courbe des scores apparaîtra après quelques épisodes.</p>
-  }
-  const largeur = 400
-  const hauteur = 120
-  const points = scores
-    .map((score, i) => `${(i / (scores.length - 1)) * largeur},${hauteur - (score / SCORE_MAXIMAL) * hauteur}`)
-    .join(' ')
-  return (
-    <svg className="courbe" viewBox={`0 0 ${largeur} ${hauteur}`} role="img" aria-label="Briques détruites par épisode">
-      <polyline points={points} />
-    </svg>
-  )
-}
+/** Vitesse de l'observation : nombre de pas de jeu calculés à chaque image (curseur de 1 à VITESSE_MAX). */
+const VITESSE_PAR_DEFAUT = 4
+const VITESSE_MAX = 20
 
 function App() {
   const canvasRef = useRef<HTMLCanvasElement>(null)
-  const agentRef = useRef<AgentDQN | null>(null)
-  const entrainementRef = useRef<Entrainement | null>(null)
-  const [pret, setPret] = useState(false)
-  const [backend, setBackend] = useState('')
   const [mode, setMode] = useState<Mode>('arret')
-  const [stats, setStats] = useState<Statistiques>(STATISTIQUES_INITIALES)
   const [scoreObservation, setScoreObservation] = useState<number | null>(null)
   const [scoreJeu, setScoreJeu] = useState(0)
   const [message, setMessage] = useState('')
-  const [afficherPartie, setAfficherPartie] = useState(false)
   const [vue, setVue] = useState<Vue>('jeu')
-
-  const creerAgent = () => {
-    const agent = new AgentDQN()
-    agentRef.current = agent
-    const entrainement = new Entrainement(agent, (nouvellesStats, partie) => {
-      const contexte = canvasRef.current?.getContext('2d')
-      if (contexte && entrainementRef.current?.afficherPartie) dessiner(contexte, partie)
-      setStats(nouvellesStats)
-    })
-    entrainementRef.current = entrainement
-    const contexte = canvasRef.current?.getContext('2d')
-    if (contexte) dessiner(contexte, entrainement.partie)
-  }
+  // Modèle ONNX choisi à la main ; absent, on utilise breakout-dqn.onnx servi par Vite.
+  const modeleFichierRef = useRef<{ nom: string; octets: Uint8Array } | null>(null)
+  const [nomModele, setNomModele] = useState<string | null>(null)
+  const [vitesse, setVitesse] = useState(VITESSE_PAR_DEFAUT)
+  // Lue à chaque image par la boucle d'observation, pour changer la vitesse sans la relancer.
+  const vitesseRef = useRef(VITESSE_PAR_DEFAUT)
 
   useEffect(() => {
+    const contexte = canvasRef.current?.getContext('2d')
+    if (contexte) dessiner(contexte, new Breakout())
+  }, [])
+
+  useEffect(() => {
+    if (mode !== 'modele') return
     let actif = true
-    tf.ready()
-      .then(() => {
+    let image = 0
+    const partie = new Breakout()
+    chargerModelePython(modeleFichierRef.current?.octets)
+      .then((decideur) => {
         if (!actif) return
-        creerAgent()
-        setBackend(tf.getBackend())
-        setPret(true)
+        const boucle = async () => {
+          try {
+            for (let i = 0; i < vitesseRef.current && actif; i++) {
+              const { termine } = partie.jouer(await decideur(partie.observation()))
+              if (termine) {
+                setScoreObservation(partie.briquesDetruites)
+                partie.reinitialiser()
+              }
+            }
+          } catch (erreur: unknown) {
+            if (!actif) return
+            setMessage(`Erreur pendant l'observation : ${erreur instanceof Error ? erreur.message : String(erreur)}`)
+            setMode('arret')
+            return
+          }
+          if (!actif) return
+          const contexte = canvasRef.current?.getContext('2d')
+          if (contexte) dessiner(contexte, partie)
+          image = requestAnimationFrame(() => void boucle())
+        }
+        void boucle()
       })
       .catch((erreur: unknown) => {
-        if (actif) setMessage(`TensorFlow.js n'a pas pu démarrer : ${erreur instanceof Error ? erreur.message : String(erreur)}`)
+        if (!actif) return
+        setMessage(`Modèle Python indisponible : ${erreur instanceof Error ? erreur.message : String(erreur)}`)
+        setMode('arret')
       })
     return () => {
       actif = false
-      entrainementRef.current?.arreter()
+      cancelAnimationFrame(image)
     }
-  }, [])
-
-  // Observation : l'agent joue en mode glouton (sans exploration) à chaque image.
-  useEffect(() => {
-    if (mode !== 'observation') return
-    const agent = agentRef.current
-    if (!agent) return
-    const partie = new Breakout()
-    let image = 0
-    const boucle = () => {
-      for (let i = 0; i < PAS_OBSERVATION_PAR_IMAGE; i++) {
-        const { termine } = partie.jouer(agent.actionGloutonne(partie.observation()))
-        if (termine) {
-          setScoreObservation(partie.briquesDetruites)
-          partie.reinitialiser()
-        }
-      }
-      const contexte = canvasRef.current?.getContext('2d')
-      if (contexte) dessiner(contexte, partie)
-      image = requestAnimationFrame(boucle)
-    }
-    boucle()
-    return () => cancelAnimationFrame(image)
   }, [mode])
 
   // Mode jeu : vous jouez au clavier (flèches, Q/D ou A/D) ou à la souris, à raison d'un pas par image.
@@ -178,29 +143,6 @@ function App() {
     }
   }, [mode])
 
-  const changerAffichagePartie = (actif: boolean) => {
-    setAfficherPartie(actif)
-    if (entrainementRef.current) entrainementRef.current.afficherPartie = actif
-  }
-
-  const demarrerEntrainement = () => {
-    const entrainement = entrainementRef.current
-    if (!entrainement || mode !== 'arret') return
-    setMode('entrainement')
-    setMessage('')
-    // Le mode ne repasse à « arrêt » qu'à la fin réelle de la boucle, pour ne jamais toucher le modèle pendant un calcul.
-    entrainement
-      .lancer()
-      .catch((erreur: unknown) => {
-        setMessage(`L'entraînement s'est interrompu : ${erreur instanceof Error ? erreur.message : String(erreur)}`)
-      })
-      .finally(() => setMode('arret'))
-  }
-
-  const arreterEntrainement = () => {
-    entrainementRef.current?.arreter()
-  }
-
   const demarrerJeu = () => {
     if (mode !== 'arret') return
     setMessage('')
@@ -209,45 +151,30 @@ function App() {
 
   const arreterJeu = () => setMode('arret')
 
-  const demarrerObservation = () => {
+  const demarrerModelePython = () => {
     if (mode !== 'arret') return
     setScoreObservation(null)
-    setMode('observation')
+    setMessage('')
+    setMode('modele')
   }
 
-  const arreterObservation = () => setMode('arret')
+  const arreterModelePython = () => setMode('arret')
 
-  const sauvegarder = async () => {
-    const agent = agentRef.current
-    if (!agent) return
-    await agent.sauvegarder()
-    setMessage('Modèle sauvegardé dans le navigateur (IndexedDB).')
+  const changerVitesse = (evenement: ChangeEvent<HTMLInputElement>) => {
+    const nouvelle = Number(evenement.target.value)
+    vitesseRef.current = nouvelle
+    setVitesse(nouvelle)
   }
 
-  const charger = async () => {
-    const agent = agentRef.current
-    if (!agent || mode !== 'arret') return
-    const modele = await AgentDQN.chargerSauvegarde()
-    if (!modele) {
-      setMessage('Aucune sauvegarde trouvée : entraînez puis sauvegardez un modèle.')
-      return
-    }
-    agent.chargerPoids(modele)
-    setMessage('Modèle sauvegardé chargé.')
+  const choisirModelePython = async (evenement: ChangeEvent<HTMLInputElement>) => {
+    const fichier = evenement.target.files?.[0]
+    if (!fichier) return
+    modeleFichierRef.current = { nom: fichier.name, octets: new Uint8Array(await fichier.arrayBuffer()) }
+    setNomModele(fichier.name)
+    setMessage('')
   }
 
-  const reinitialiser = () => {
-    if (mode !== 'arret') return
-    agentRef.current?.dispose()
-    creerAgent()
-    if (entrainementRef.current) entrainementRef.current.afficherPartie = afficherPartie
-    setStats(STATISTIQUES_INITIALES)
-    setScoreObservation(null)
-    setMessage('Nouvel agent créé avec des poids aléatoires.')
-  }
-
-  const enEntrainement = mode === 'entrainement'
-  const enObservation = mode === 'observation'
+  const enModele = mode === 'modele'
   const enJeu = mode === 'jeu'
   const occupe = mode !== 'arret'
 
@@ -258,10 +185,6 @@ function App() {
     <main className="page" hidden={vue !== 'jeu'}>
       <header className="entete">
         <h1>Casse-briques · agent DQN</h1>
-        <span className="statut">
-          <span className={`point ${pret ? 'pret' : ''}`} />
-          {pret ? `TensorFlow.js prêt (${backend})` : 'Initialisation…'}
-        </span>
       </header>
 
       <section className="contenu">
@@ -270,30 +193,13 @@ function App() {
           <p className="legende-scene">
             {enJeu
               ? `Partie · ${scoreJeu} brique(s) cassée(s)`
-              : enObservation
-              ? `Observation — dernier épisode : ${scoreObservation ?? '—'} brique(s)`
-              : `Épisode ${stats.episodes + 1} · ${stats.pas} pas d'entraînement`}
+              : enModele
+              ? `Modèle Python — dernier épisode : ${scoreObservation ?? '—'} brique(s)`
+              : 'Choisissez un mode à droite.'}
           </p>
         </div>
 
         <aside className="panneau">
-          <section>
-            <h2>1. Entraîner</h2>
-            <div className="boutons">
-              {enEntrainement ? (
-                <button type="button" onClick={arreterEntrainement}>Arrêter</button>
-              ) : (
-                <button type="button" className="principal" onClick={demarrerEntrainement} disabled={!pret || occupe}>
-                  Entraîner
-                </button>
-              )}
-            </div>
-            <label className="case">
-              <input type="checkbox" checked={afficherPartie} onChange={(e) => changerAffichagePartie(e.target.checked)} />
-              Afficher la partie pendant l'entraînement
-            </label>
-          </section>
-
           <section>
             <h2>Jouer vous-même</h2>
             <p className="aide">Flèches ← →, Q / D, A / D ou souris.</p>
@@ -301,7 +207,7 @@ function App() {
               {enJeu ? (
                 <button type="button" onClick={arreterJeu}>Arrêter la partie</button>
               ) : (
-                <button type="button" className="principal" onClick={demarrerJeu} disabled={!pret || occupe}>
+                <button type="button" className="principal" onClick={demarrerJeu} disabled={occupe}>
                   Jouer
                 </button>
               )}
@@ -309,42 +215,25 @@ function App() {
           </section>
 
           <section>
-            <h2>2. Observer l'agent</h2>
-            <p className="aide">Action la plus probable, sans exploration.</p>
+            <h2>1. Modèle entraîné en Python</h2>
+            <p className="aide">
+              Modèle : {nomModele ?? 'breakout-dqn.onnx (produit par « mise run tp24:train »)'}
+            </p>
             <div className="boutons">
-              {enObservation ? (
-                <button type="button" onClick={arreterObservation}>Arrêter l'observation</button>
+              <input type="file" accept=".onnx" onChange={choisirModelePython} disabled={occupe} />
+              {enModele ? (
+                <button type="button" onClick={arreterModelePython}>Arrêter</button>
               ) : (
-                <button type="button" className="principal" onClick={demarrerObservation} disabled={!pret || occupe}>
-                  Observer
+                <button type="button" className="principal" onClick={demarrerModelePython} disabled={occupe}>
+                  Observer le modèle Python
                 </button>
               )}
             </div>
-          </section>
-
-          <section>
-            <h2>3. Modèle</h2>
-            <div className="boutons">
-              <button type="button" onClick={sauvegarder} disabled={!pret || enEntrainement}>Sauvegarder</button>
-              <button type="button" onClick={charger} disabled={!pret || occupe}>Charger</button>
-              <button type="button" onClick={reinitialiser} disabled={!pret || occupe}>Réinitialiser</button>
-            </div>
+            <label className="aide">
+              Vitesse : {vitesse} pas par image
+              <input type="range" min={1} max={VITESSE_MAX} step={1} value={vitesse} onChange={changerVitesse} />
+            </label>
             {message && <p className="message" role="status">{message}</p>}
-          </section>
-        </aside>
-
-        <aside className="panneau">
-          <section>
-            <h2>Statistiques</h2>
-            <dl className="stats">
-              <div><dt>Épisodes</dt><dd>{stats.episodes}</dd></div>
-              <div><dt>Pas</dt><dd>{stats.pas}</dd></div>
-              <div><dt>Exploration ε</dt><dd>{stats.epsilon.toFixed(2)}</dd></div>
-              <div><dt>Meilleur score</dt><dd>{stats.meilleurScore} / {SCORE_MAXIMAL}</dd></div>
-              <div><dt>Moyenne (20 derniers)</dt><dd>{stats.scoreMoyen.toFixed(1)}</dd></div>
-              <div><dt>Perte</dt><dd>{stats.perte === null ? '—' : stats.perte.toFixed(4)}</dd></div>
-            </dl>
-            <CourbeScores scores={stats.scores} />
           </section>
 
           <a className="lien" href="#explication" onClick={(e) => { e.preventDefault(); setVue('explication') }}>

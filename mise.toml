@@ -40,6 +40,15 @@ run = "bun --cwd TP13/web run dev"
 description = "Entraîner puis lancer le site web du TP13"
 run = [{ task = "tp13:train" }, { task = "tp13:web" }]
 
-[tasks."tp24"]
-description = "Lancer le site web du TP24 (casse-briques + agent DQN dans le navigateur) en mode développement"
+[tasks."tp24:web"]
+description = "Lancer le site web du TP24 (jeu casse-briques et observation du modèle ONNX entraîné en Python) en mode développement"
 run = "bun --cwd TP24/web run dev"
+
+[tasks."tp24:train"]
+description = "Entraîner le DQN en PyTorch et exporter le modèle ONNX utilisé par le site du TP24"
+run = "uv run python TP24/train.py"
+
+[tasks."tp24:reprendre"]
+description = "Reprendre l'entraînement du DQN du TP24 depuis TP24/models/breakout-dqn.pt, jusqu'à --pas (par défaut 1 500 000)"
+usage = 'arg "<pas>" help="Nombre total de pas visé." default="1500000"'
+run = "uv run python TP24/train.py --resume --pas {{usage.pas}}"
