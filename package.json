@@ -6,7 +6,8 @@
     "hoistedDependencies": true
   },
   "workspaces": [
-    "TP8/*"
+    "TP8/*",
+    "TP11/*"
   ],
   "trustedDependencies": [
     "onnxruntime-web"

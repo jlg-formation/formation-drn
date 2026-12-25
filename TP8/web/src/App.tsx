@@ -1,13 +1,12 @@
 import { useCallback, useEffect, useRef, useState } from 'react'
 import type { PointerEvent } from 'react'
 import * as ort from 'onnxruntime-web'
+import { preprocessDrawing } from './preprocessing'
 import './App.css'
 
 const MODEL_URL = `${import.meta.env.BASE_URL}mlp_mnist.onnx`
 const CANVAS_SIZE = 280
 const INPUT_SIZE = 28
-const MEAN = 0.1307
-const STD = 0.3081
 const INFERENCE_INTERVAL_MS = 100
 
 type Prediction = { digit: number; confidence: number; probabilities: number[] }
@@ -83,17 +82,10 @@ function App() {
     inferenceRunningRef.current = true
     setModelError('')
     try {
-      const smallCanvas = document.createElement('canvas')
-      smallCanvas.width = INPUT_SIZE
-      smallCanvas.height = INPUT_SIZE
-      const context = smallCanvas.getContext('2d', { willReadFrequently: true })
-      if (!context) throw new Error('Canvas 2D indisponible.')
-      context.drawImage(canvas, 0, 0, INPUT_SIZE, INPUT_SIZE)
-      const pixels = context.getImageData(0, 0, INPUT_SIZE, INPUT_SIZE).data
-      const input = new Float32Array(INPUT_SIZE * INPUT_SIZE)
-      for (let i = 0; i < input.length; i++) {
-        const grayscale = pixels[i * 4] / 255
-        input[i] = (grayscale - MEAN) / STD
+      const input = preprocessDrawing(canvas, INPUT_SIZE)
+      if (!input) {
+        setPrediction(null)
+        return
       }
 
       const tensor = new ort.Tensor('float32', input, [1, 1, INPUT_SIZE, INPUT_SIZE])

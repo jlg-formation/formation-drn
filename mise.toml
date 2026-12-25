@@ -6,6 +6,10 @@ uv = "0.14.0"
 description = "Lancer le site web du TP8 en mode développement"
 run = "bun --cwd TP8/web run dev"
 
+[tasks."TP11:dev"]
+description = "Lancer le site web du TP11 en mode développement"
+run = "bun --cwd TP11/web run dev"
+
 [tasks."TP10"]
 description = "Lancer le site web du TP10 en mode développement"
 run = "bun --cwd TP10/web run dev"
