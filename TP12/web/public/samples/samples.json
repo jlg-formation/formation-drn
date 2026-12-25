@@ -1,0 +1,52 @@
+[
+  {
+    "file": "00-avion.png",
+    "label": 0,
+    "name": "avion"
+  },
+  {
+    "file": "01-automobile.png",
+    "label": 1,
+    "name": "automobile"
+  },
+  {
+    "file": "02-oiseau.png",
+    "label": 2,
+    "name": "oiseau"
+  },
+  {
+    "file": "03-chat.png",
+    "label": 3,
+    "name": "chat"
+  },
+  {
+    "file": "04-cerf.png",
+    "label": 4,
+    "name": "cerf"
+  },
+  {
+    "file": "05-chien.png",
+    "label": 5,
+    "name": "chien"
+  },
+  {
+    "file": "06-grenouille.png",
+    "label": 6,
+    "name": "grenouille"
+  },
+  {
+    "file": "07-cheval.png",
+    "label": 7,
+    "name": "cheval"
+  },
+  {
+    "file": "08-bateau.png",
+    "label": 8,
+    "name": "bateau"
+  },
+  {
+    "file": "09-camion.png",
+    "label": 9,
+    "name": "camion"
+  }
+]

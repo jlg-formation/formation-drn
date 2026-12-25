@@ -2,14 +2,27 @@
 bun = "1.5.0"
 uv = "0.14.0"
 
-[tasks."TP8:dev"]
+[tasks."tp8:web"]
 description = "Lancer le site web du TP8 en mode développement"
 run = "bun --cwd TP8/web run dev"
 
-[tasks."TP11:dev"]
+[tasks."tp10:web"]
+description = "Lancer le site web du TP10 en mode développement"
+run = "bun --cwd TP10/web run dev"
+
+[tasks."tp11:web"]
 description = "Lancer le site web du TP11 en mode développement"
 run = "bun --cwd TP11/web run dev"
 
-[tasks."TP10"]
-description = "Lancer le site web du TP10 en mode développement"
-run = "bun --cwd TP10/web run dev"
+[tasks."tp12:train"]
+description = "Entraîner le CNN CIFAR-10, exporter le modèle ONNX et préparer les exemples du site"
+run = "uv run python TP12/train.py"
+
+[tasks."tp12:web"]
+description = "Lancer le site web du TP12 en mode développement"
+run = "bun --cwd TP12/web run dev"
+
+# Les étapes sont séquentielles : le site web a besoin du modèle exporté, et il tourne en continu.
+[tasks."tp12"]
+description = "Entraîner puis lancer le site web du TP12"
+run = [{ task = "tp12:train" }, { task = "tp12:web" }]
