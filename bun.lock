@@ -25,6 +25,9 @@
     "TP12/web": {
       "name": "tp12-web",
     },
+    "TP13/web": {
+      "name": "tp13-web",
+    },
     "TP8/web": {
       "name": "tp8-web",
     },
@@ -248,6 +251,8 @@
     "tp11-web": ["tp11-web@workspace:TP11/web"],
 
     "tp12-web": ["tp12-web@workspace:TP12/web"],
+
+    "tp13-web": ["tp13-web@workspace:TP13/web"],
 
     "tp8-web": ["tp8-web@workspace:TP8/web"],
 

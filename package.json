@@ -8,7 +8,8 @@
   "workspaces": [
     "TP8/*",
     "TP11/*",
-    "TP12/*"
+    "TP12/*",
+    "TP13/*"
   ],
   "trustedDependencies": [
     "onnxruntime-web"

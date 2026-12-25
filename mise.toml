@@ -26,3 +26,16 @@ run = "bun --cwd TP12/web run dev"
 [tasks."tp12"]
 description = "Entraîner puis lancer le site web du TP12"
 run = [{ task = "tp12:train" }, { task = "tp12:web" }]
+
+[tasks."tp13:train"]
+description = "Entraîner le CNN de segmentation sur MNIST synthétique, exporter les modèles PyTorch et ONNX et préparer les données du site"
+run = "uv run python TP13/train.py"
+
+[tasks."tp13:web"]
+description = "Lancer le site web du TP13 en mode développement"
+run = "bun --cwd TP13/web run dev"
+
+# Les étapes sont séquentielles : le site web a besoin du modèle exporté, et il tourne en continu.
+[tasks."tp13"]
+description = "Entraîner puis lancer le site web du TP13"
+run = [{ task = "tp13:train" }, { task = "tp13:web" }]
