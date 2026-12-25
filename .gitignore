@@ -6,6 +6,9 @@ node_modules/
 /datasets/*
 !/datasets/.gitkeep
 
+# PyTorch checkpoints (trop volumineux pour Git)
+*.pt
+
 # Vite and TypeScript build output
 **/dist/
 **/dist-ssr/
