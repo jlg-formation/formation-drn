@@ -9,7 +9,8 @@
     "TP8/*",
     "TP11/*",
     "TP12/*",
-    "TP13/*"
+    "TP13/*",
+    "TP24/*"
   ],
   "trustedDependencies": [
     "onnxruntime-web"

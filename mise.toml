@@ -39,3 +39,7 @@ run = "bun --cwd TP13/web run dev"
 [tasks."tp13"]
 description = "Entraîner puis lancer le site web du TP13"
 run = [{ task = "tp13:train" }, { task = "tp13:web" }]
+
+[tasks."tp24"]
+description = "Lancer le site web du TP24 (casse-briques + agent DQN dans le navigateur) en mode développement"
+run = "bun --cwd TP24/web run dev"
