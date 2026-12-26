@@ -33,6 +33,7 @@ from breakout import (
     REPETITION_ACTION,
     TAILLE_OBSERVATION,
     VITESSE_BALLE,
+    VITESSE_RAQUETTE,
     Y_RAQUETTE,
     Breakout,
 )
@@ -69,8 +70,23 @@ def configurer_logs() -> None:
     logging.basicConfig(level=logging.INFO, format="%(asctime)s %(levelname)s %(message)s")
 
 
-def ecarts_raquette(obs: torch.Tensor) -> torch.Tensor:
-    """Écarts horizontaux raquette-balle et raquette-point de chute, en largeurs de raquette.
+# Nombre de repères que reperes_raquette ajoute à l'observation.
+NB_REPERES = 4
+# Demi-largeur de la zone où la raquette renvoie la balle.
+DEMI_PORTEE_RAQUETTE = LARGEUR_RAQUETTE / 2 + RAYON_BALLE
+# Durée (en pas) qui vaut 1 dans le repère « temps restant ».
+DUREE_REFERENCE = 60.0
+# Durée prise par convention tant que la balle monte : rien ne presse.
+DUREE_BALLE_MONTANTE = 120.0
+
+
+def reperes_raquette(obs: torch.Tensor) -> torch.Tensor:
+    """Repères pour se placer : deux écarts horizontaux, le temps restant et l'urgence.
+
+    - écarts raquette-balle et raquette-point de chute, en largeurs de raquette ;
+    - temps restant avant que la balle arrive à la hauteur de la raquette ;
+    - urgence : distance à parcourir jusqu'au point de chute, rapportée à ce que la raquette
+      peut encore couvrir. Au-delà de 1 en valeur absolue, la balle est hors d'atteinte.
 
     Calculés dans le réseau à partir de l'observation : l'entrée du modèle ONNX ne change pas.
     Le point de chute tient compte des rebonds sur les murs, mais ignore les briques.
@@ -88,15 +104,22 @@ def ecarts_raquette(obs: torch.Tensor) -> torch.Tensor:
     depliee = x + vitesse_x * duree - RAYON_BALLE
     reste = depliee - 2 * largeur_utile * torch.floor(depliee / (2 * largeur_utile))
     chute = RAYON_BALLE + largeur_utile - (reste - largeur_utile).abs()
-    chute = torch.where(vitesse_y > 0, chute, x)
-    return torch.stack([x - centre, chute - centre], dim=1) / LARGEUR_RAQUETTE
+    descend = vitesse_y > 0
+    chute = torch.where(descend, chute, x)
+    duree = torch.where(descend, duree, torch.full_like(duree, DUREE_BALLE_MONTANTE))
+    temps = (duree / DUREE_REFERENCE).clamp(max=2.0)
+    urgence = ((chute - centre) / (VITESSE_RAQUETTE * duree + DEMI_PORTEE_RAQUETTE)).clamp(-2.0, 2.0)
+    return torch.stack(
+        [(x - centre) / LARGEUR_RAQUETTE, (chute - centre) / LARGEUR_RAQUETTE, temps, urgence],
+        dim=1,
+    )
 
 
 class Reseau(nn.Module):
     def __init__(self) -> None:
         super().__init__()
         self.couches = nn.Sequential(
-            nn.Linear(TAILLE_OBSERVATION + 2, 128),
+            nn.Linear(TAILLE_OBSERVATION + NB_REPERES, 128),
             nn.ReLU(),
             nn.Linear(128, 128),
             nn.ReLU(),
@@ -104,7 +127,7 @@ class Reseau(nn.Module):
         )
 
     def forward(self, x: torch.Tensor) -> torch.Tensor:
-        return self.couches(torch.cat([x, ecarts_raquette(x)], dim=1))
+        return self.couches(torch.cat([x, reperes_raquette(x)], dim=1))
 
 
 class Memoire:
@@ -237,7 +260,8 @@ def charger_checkpoint(reseau, cible, optimiseur, memoire: Memoire) -> dict:
     if not CHECKPOINT.exists():
         raise FileNotFoundError(f"Aucun checkpoint à reprendre : {CHECKPOINT}")
     donnees = torch.load(CHECKPOINT, map_location="cpu", weights_only=False)
-    if "escomptes" not in donnees["memoire"]:
+    entrees_reseau = donnees["reseau"]["couches.0.weight"].shape[1]
+    if "escomptes" not in donnees["memoire"] or entrees_reseau != TAILLE_OBSERVATION + NB_REPERES:
         raise RuntimeError(
             f"Checkpoint d'une ancienne version du TP, impossible à reprendre : {CHECKPOINT}. "
             "Relancez l'entraînement depuis zéro (mise run tp24:train)."
