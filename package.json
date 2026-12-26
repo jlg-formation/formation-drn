@@ -6,7 +6,7 @@
     "hoistedDependencies": true
   },
   "workspaces": [
-    "TP8/*",
+    "TP08/*",
     "TP11/*",
     "TP12/*",
     "TP13/*",

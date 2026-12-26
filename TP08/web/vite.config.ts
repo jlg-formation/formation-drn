@@ -8,7 +8,7 @@ const modelPath = resolve(appDirectory, '../models/mlp_mnist.onnx')
 
 export default defineConfig({
   root: appDirectory,
-  cacheDir: '../../node_modules/.vite/tp8-web',
+  cacheDir: '../../node_modules/.vite/tp08-web',
   plugins: [
     react(),
     {

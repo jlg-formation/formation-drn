@@ -19,6 +19,9 @@
         "vite": "^8.4.5",
       },
     },
+    "TP08/web": {
+      "name": "tp08-web",
+    },
     "TP11/web": {
       "name": "tp11-web",
     },
@@ -33,9 +36,6 @@
       "dependencies": {
         "onnxruntime-web": "^1.31.1",
       },
-    },
-    "TP8/web": {
-      "name": "tp8-web",
     },
   },
   "trustedDependencies": [
@@ -254,6 +254,8 @@
 
     "tinyglobby": ["tinyglobby@0.2.17", "", { "dependencies": { "fdir": "^6.5.0", "picomatch": "^4.0.4" } }, "sha512-wXR/dYpcqKmfWpEdZjiKJOwCNFndD0DMnrW/cYjVGttEkBfVgcLFHoNrlj47mjOVic9yyNu65alsgF4NQyTa2g=="],
 
+    "tp08-web": ["tp08-web@workspace:TP08/web"],
+
     "tp11-web": ["tp11-web@workspace:TP11/web"],
 
     "tp12-web": ["tp12-web@workspace:TP12/web"],
@@ -261,8 +263,6 @@
     "tp13-web": ["tp13-web@workspace:TP13/web"],
 
     "tp24-web": ["tp24-web@workspace:TP24/web"],
-
-    "tp8-web": ["tp8-web@workspace:TP8/web"],
 
     "typescript": ["typescript@7.1.2", "", { "optionalDependencies": { "@typescript/typescript-aix-ppc64": "7.1.2", "@typescript/typescript-android-arm64": "7.1.2", "@typescript/typescript-darwin-arm64": "7.1.2", "@typescript/typescript-darwin-x64": "7.1.2", "@typescript/typescript-freebsd-arm64": "7.1.2", "@typescript/typescript-freebsd-x64": "7.1.2", "@typescript/typescript-linux-arm": "7.1.2", "@typescript/typescript-linux-arm64": "7.1.2", "@typescript/typescript-linux-loong64": "7.1.2", "@typescript/typescript-linux-mips64el": "7.1.2", "@typescript/typescript-linux-ppc64": "7.1.2", "@typescript/typescript-linux-riscv64": "7.1.2", "@typescript/typescript-linux-s390x": "7.1.2", "@typescript/typescript-linux-x64": "7.1.2", "@typescript/typescript-netbsd-arm64": "7.1.2", "@typescript/typescript-netbsd-x64": "7.1.2", "@typescript/typescript-openbsd-arm64": "7.1.2", "@typescript/typescript-openbsd-x64": "7.1.2", "@typescript/typescript-sunos-x64": "7.1.2", "@typescript/typescript-win32-arm64": "7.1.2", "@typescript/typescript-win32-x64": "7.1.2" }, "bin": { "tsc": "bin/tsc" } }, "sha512-cdQgy9zeZD9/O33DgeCRmRCC2Krndfwy28I/iE3smiIe94nXIxVHOHTWDa/uVFOXVjsUlc6IWAgtn7cGAVIEog=="],
 
