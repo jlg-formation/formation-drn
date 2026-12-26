@@ -8,7 +8,9 @@ export const LIGNES = 5
 export const COLONNES = 8
 export const LARGEUR_BRIQUE = 48
 export const HAUTEUR_BRIQUE = 16
-export const MAX_PAS = 2000
+export const MAX_PAS = 8000
+// L'agent choisit une action puis la garde pendant ce nombre de pas de jeu (comme à l'entraînement).
+export const REPETITION_ACTION = 4
 
 // Actions : 0 = gauche, 1 = immobile, 2 = droite.
 export const NB_ACTIONS = 3

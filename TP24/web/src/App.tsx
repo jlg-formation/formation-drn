@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState, type ChangeEvent } from 'react'
-import { Breakout, HAUTEUR, LARGEUR, LARGEUR_RAQUETTE } from './game/breakout'
+import { Breakout, HAUTEUR, LARGEUR, LARGEUR_RAQUETTE, REPETITION_ACTION } from './game/breakout'
 import { dessiner } from './game/rendu'
 import { chargerModelePython } from './agent/modele-python'
 import PageExplication from './PageExplication'
@@ -35,6 +35,7 @@ function App() {
     if (mode !== 'modele') return
     let actif = true
     let image = 0
+    let action = 1
     const partie = new Breakout()
     chargerModelePython(modeleFichierRef.current?.octets)
       .then((decideur) => {
@@ -42,7 +43,8 @@ function App() {
         const boucle = async () => {
           try {
             for (let i = 0; i < vitesseRef.current && actif; i++) {
-              const { termine } = partie.jouer(await decideur(partie.observation()))
+              if (partie.pas % REPETITION_ACTION === 0) action = await decideur(partie.observation())
+              const { termine } = partie.jouer(action)
               if (termine) {
                 setScoreObservation(partie.briquesDetruites)
                 partie.reinitialiser()

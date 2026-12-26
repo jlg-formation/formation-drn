@@ -20,7 +20,9 @@ LIGNES = 5
 COLONNES = 8
 LARGEUR_BRIQUE = 48
 HAUTEUR_BRIQUE = 16
-MAX_PAS = 2000
+MAX_PAS = 8000
+# L'agent choisit une action puis la garde pendant ce nombre de pas de jeu.
+REPETITION_ACTION = 4
 
 NB_ACTIONS = 3
 TAILLE_OBSERVATION = 5 + LIGNES * COLONNES
@@ -67,6 +69,8 @@ class Breakout:
         self.pas = 0
         self.briques_detruites = 0
         self.termine = False
+        # Vrai si la partie est coupée par MAX_PAS : ce n'est ni une défaite ni une victoire.
+        self.tronquee = False
 
     def jouer(self, action):
         """Action : 0 = gauche, 1 = immobile, 2 = droite. Renvoie (récompense, terminé)."""
@@ -93,6 +97,7 @@ class Breakout:
             self.termine = True
         elif self.pas >= MAX_PAS:
             self.termine = True
+            self.tronquee = True
         return recompense, self.termine
 
     def observation(self):

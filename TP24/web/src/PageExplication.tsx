@@ -13,11 +13,12 @@ function PageExplication({ onRetour }: Props) {
         </p>
       </header>
       <ul className="explication-liste">
-        <li><strong>État</strong> : position de la raquette, position et vitesse de la balle, briques encore présentes.</li>
-        <li><strong>Actions</strong> : aller à gauche, rester immobile, aller à droite.</li>
+        <li><strong>État</strong> : position de la raquette, position et vitesse de la balle, briques encore présentes. Le réseau en déduit deux écarts utiles : raquette–balle et raquette–point de chute prévu (rebonds sur les murs compris).</li>
+        <li><strong>Actions</strong> : aller à gauche, rester immobile, aller à droite. L'agent décide tous les 4 pas de jeu et garde la même action entre deux décisions.</li>
         <li><strong>Récompense</strong> : +1 par brique, −1 si la balle tombe, +5 si toutes les briques sont détruites.</li>
-        <li><strong>Q-learning profond</strong> : un réseau dense (2 × 128 neurones) estime la valeur de chaque action ; il est entraîné sur la cible de Bellman r + γ·max Q(s′), avec mémoire de rejeu et réseau cible figé.</li>
+        <li><strong>Q-learning profond</strong> : un réseau dense (2 × 128 neurones) estime la valeur de chaque action ; il est entraîné sur une cible de Bellman qui additionne les récompenses de 3 décisions puis la valeur estimée de l'état atteint (Double DQN), avec mémoire de rejeu et un réseau cible qui suit lentement le réseau entraîné.</li>
         <li><strong>Exploration</strong> : ε décroît de 1 (aléatoire) à 0,05 au fil des pas.</li>
+        <li><strong>Sélection</strong> : le modèle est évalué régulièrement sans hasard, et seul le meilleur est exporté pour ce site.</li>
       </ul>
     </main>
   )
