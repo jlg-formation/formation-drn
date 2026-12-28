@@ -126,7 +126,6 @@ function App() {
       </header>
 
       <section className="intro">
-        <p className="eyebrow">APPRENTISSAGE AUTOMATIQUE · AUTO-ENCODEUR</p>
         <h1>Bruitez, puis <span>débruitez.</span></h1>
         <p className="subtitle">Un bruit gaussien brouille le chiffre. Le réseau tente de le restaurer.</p>
       </section>
@@ -188,7 +187,6 @@ function App() {
 
       {erreur && <p className="error-message" role="alert">{erreur}</p>}
 
-      <footer>LE MODÈLE TOURNE DANS VOTRE NAVIGATEUR · PSNR PLUS ÉLEVÉ = IMAGE PLUS PROCHE DE L'ORIGINAL</footer>
     </main>
   )
 }

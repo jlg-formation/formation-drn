@@ -1,17 +1,16 @@
 #root { min-height: 100vh; }
 
 .page { max-width: 960px; margin: 0 auto; padding: 0 42px 28px; }
-.topbar { height: 82px; display: flex; align-items: center; justify-content: space-between; border-bottom: 1px solid #e8ebe6; }
+.topbar { height: 56px; display: flex; align-items: center; justify-content: space-between; border-bottom: 1px solid #e8ebe6; }
 .brand { display: inline-flex; align-items: center; gap: 10px; text-decoration: none; color: #263b34; font: 700 16px 'Space Grotesk', sans-serif; letter-spacing: -.5px; }
-.brand-mark { width: 29px; height: 29px; display: grid; place-items: center; border-radius: 9px; color: #fff; background: #328267; font: 600 17px 'Space Grotesk', sans-serif; }
+.brand-mark { width: 24px; height: 24px; display: grid; place-items: center; border-radius: 9px; color: #fff; background: #328267; font: 600 17px 'Space Grotesk', sans-serif; }
 .brand-light { font-weight: 500; color: #648075; }
 .model-pill { display: inline-flex; align-items: center; gap: 8px; padding: 8px 12px; border: 1px solid #e5e9e3; border-radius: 20px; color: #687871; font-size: 12px; }
 .status-dot { width: 7px; height: 7px; border-radius: 50%; background: #d6a64e; }
 .status-dot.ready { background: #43a27c; box-shadow: 0 0 0 3px #43a27c1c; }
 
-.intro { padding: 48px 0 30px; text-align: center; }
-.eyebrow { color: #7f9187; font: 500 10px 'DM Mono', monospace; letter-spacing: 1.65px; }
-.intro h1 { margin: 12px 0 8px; color: #233a32; font: 600 clamp(34px, 5vw, 48px)/1.1 'Space Grotesk', sans-serif; letter-spacing: -2px; }
+.intro { padding: 24px 0 14px; text-align: center; }
+.intro h1 { margin: 8px 0 6px; color: #233a32; font: 600 clamp(28px, 4vw, 38px)/1.1 'Space Grotesk', sans-serif; letter-spacing: -2px; }
 .intro h1 span { color: #39856c; }
 .subtitle { margin: 0; color: #829087; font-size: 14px; }
 
@@ -38,11 +37,10 @@
 .psnr { margin: 12px 0 0; color: #718179; font: 500 12px 'DM Mono', monospace; text-align: center; }
 
 .error-message { max-width: 960px; margin: 14px auto 0; padding: 12px 15px; border: 1px solid #efd0c9; border-radius: 9px; background: #fff5f2; color: #9a4438; font-size: 12px; line-height: 1.6; }
-footer { padding: 24px 0 0; color: #a2aaa4; text-align: center; font: 9px 'DM Mono', monospace; letter-spacing: 1.2px; }
 
 @media (max-width: 680px) {
   .page { padding: 0 18px 22px; }
-  .topbar { height: 68px; }
-  .intro { padding: 37px 0 23px; }
+  .topbar { height: 52px; }
+  .intro { padding: 18px 0 10px; }
   .workspace { grid-template-columns: 1fr; }
 }
