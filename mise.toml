@@ -14,6 +14,10 @@ run = "bun --cwd TP10/web run dev"
 description = "Lancer le site web du TP11 en mode développement"
 run = "bun --cwd TP11/web run dev"
 
+[tasks."tp19:web"]
+description = "Lancer le site web du TP19 en mode développement"
+run = "bun --cwd TP19/web run dev"
+
 [tasks."tp12:train"]
 description = "Entraîner le CNN CIFAR-10, exporter le modèle ONNX et préparer les exemples du site"
 run = "uv run python TP12/train.py"

@@ -31,6 +31,9 @@
     "TP13/web": {
       "name": "tp13-web",
     },
+    "TP19/web": {
+      "name": "tp19-web",
+    },
     "TP24/web": {
       "name": "tp24-web",
       "dependencies": {
@@ -261,6 +264,8 @@
     "tp12-web": ["tp12-web@workspace:TP12/web"],
 
     "tp13-web": ["tp13-web@workspace:TP13/web"],
+
+    "tp19-web": ["tp19-web@workspace:TP19/web"],
 
     "tp24-web": ["tp24-web@workspace:TP24/web"],
 
