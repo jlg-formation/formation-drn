@@ -1,0 +1,6 @@
+{
+  "taille": 20,
+  "borne": 3.0,
+  "dimension": 28,
+  "ordre": "ligne par ligne, du haut vers le bas et de gauche à droite"
+}
