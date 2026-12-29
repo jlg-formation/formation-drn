@@ -21,9 +21,10 @@ bun --cwd TP22/web run dev
   Le bouton « Nouveau labyrinthe » tire une nouvelle graine et repart de zéro.
 - **Entrée** en haut à gauche, **sortie** en bas à droite.
 - **Vue des valeurs Q** : chaque case est colorée selon sa meilleure valeur. Une flèche
-  indique l'action gloutonne. Un clic sur une case affiche les 4 valeurs Q
-  (haut, droite, bas, gauche) avec la meilleure action mise en évidence. Les barres comparent
-  seulement les directions ouvertes ; une direction bloquée par un mur est marquée « mur » sans barre.
+  indique l'action gloutonne. Un clic sur une case dessine la case avec ses murs et une flèche
+  par direction, accompagnée de sa valeur Q. L'épaisseur de la flèche est d'autant plus grande
+  que la valeur est bonne (échelle relative aux directions ouvertes), et la meilleure est en vert.
+  Les directions bloquées par un mur sont dessinées en gris, avec leur valeur.
 - **Statistiques** en SVG fait maison, sans bibliothèque de graphiques :
   - nombre de pas par épisode, avec moyenne mobile sur 50 épisodes ;
   - retour (somme des récompenses) par épisode ;

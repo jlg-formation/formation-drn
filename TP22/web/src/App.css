@@ -93,8 +93,11 @@ main {
 }
 
 .labyrinthe {
-  width: min(100%, 340px);
-  aspect-ratio: 1;
+  display: block;
+  width: clamp(160px, calc(100vh - 360px), 420px);
+  height: clamp(160px, calc(100vh - 360px), 420px);
+  max-width: 100%;
+  flex: none;
   justify-self: center;
   background: #fafafa;
   border-radius: 6px;
@@ -122,62 +125,12 @@ main {
   font-size: 0.9rem;
 }
 
-.detail-case .actions {
-  list-style: none;
-  padding: 0;
-  margin: 0.5rem 0 0;
-  display: grid;
-  gap: 0.35rem;
-}
-
-.detail-case .actions li {
-  display: grid;
-  grid-template-columns: 4.5rem 3rem 1fr 4.5rem;
-  align-items: center;
-  gap: 0.5rem;
-  padding: 0.2rem 0.4rem;
-  border-radius: 6px;
-}
-
-.detail-case .actions li.meilleure {
-  background: #fef9c3;
-}
-
-.mur-tag {
-  font-size: 0.75rem;
-  background: #fee2e2;
-  color: #991b1b;
-  border-radius: 4px;
-  padding: 0 0.35rem;
-  text-align: center;
-}
-
-.barre-piste {
-  height: 0.7rem;
-  background: #f3f4f6;
-  border-radius: 4px;
-  overflow: hidden;
-}
-
-.barre {
+.detail-svg {
   display: block;
-  height: 100%;
-}
-
-.barre {
-  background: #22c55e;
-}
-
-.mur-valeur {
-  color: #9ca3af;
-}
-
-.valeur {
-  font-variant-numeric: tabular-nums;
-  text-align: right;
-}
-
-.parametres {
+  width: min(280px, 100%);
+  height: auto;
+  flex: none;
+  margin: 0 auto;
   gap: 0.28rem;
 }
 
