@@ -142,11 +142,13 @@ export function Parametres({
           Vitesse : {rythme.maximum ? 'maximum' : `${rythme.vitesse} pas/s`}
           <input
             type="range"
+            className="curseur-vitesse"
             min={1}
             max={30}
             step={1}
             value={rythme.vitesse}
             disabled={rythme.maximum}
+            style={{ '--pct': (rythme.vitesse - 1) / (30 - 1) } as React.CSSProperties}
             onChange={(e) => onRythme({ ...rythme, vitesse: Number(e.target.value) })}
           />
         </label>

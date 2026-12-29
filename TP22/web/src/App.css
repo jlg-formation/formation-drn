@@ -163,6 +163,47 @@ main {
   width: 100%;
 }
 
+/* La piste est dessinée ici pour que le remplissage atteigne vraiment le pouce en fin de course. */
+.parametres .curseur-vitesse {
+  --taille-pouce: 18px;
+  -webkit-appearance: none;
+  appearance: none;
+  height: 8px;
+  margin: 0.6rem 0;
+  padding: 0;
+  border: none;
+  border-radius: 4px;
+  background: linear-gradient(
+    to right,
+    #0a74ff calc(var(--taille-pouce) / 2 + (100% - var(--taille-pouce)) * var(--pct)),
+    #d1d5db 0
+  );
+  cursor: pointer;
+}
+
+.parametres .curseur-vitesse::-webkit-slider-thumb {
+  -webkit-appearance: none;
+  appearance: none;
+  width: var(--taille-pouce);
+  height: var(--taille-pouce);
+  border-radius: 50%;
+  border: none;
+  background: #0a74ff;
+}
+
+.parametres .curseur-vitesse::-moz-range-thumb {
+  width: var(--taille-pouce);
+  height: var(--taille-pouce);
+  border-radius: 50%;
+  border: none;
+  background: #0a74ff;
+}
+
+.parametres .curseur-vitesse:disabled {
+  opacity: 0.5;
+  cursor: not-allowed;
+}
+
 .parametres .case-a-cocher {
   display: flex;
   align-items: center;
