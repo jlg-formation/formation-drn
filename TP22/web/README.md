@@ -22,7 +22,8 @@ bun --cwd TP22/web run dev
 - **Entrée** en haut à gauche, **sortie** en bas à droite.
 - **Vue des valeurs Q** : chaque case est colorée selon sa meilleure valeur. Une flèche
   indique l'action gloutonne. Un clic sur une case affiche les 4 valeurs Q
-  (haut, droite, bas, gauche) avec la meilleure action mise en évidence.
+  (haut, droite, bas, gauche) avec la meilleure action mise en évidence. Les barres comparent
+  seulement les directions ouvertes ; une direction bloquée par un mur est marquée « mur » sans barre.
 - **Statistiques** en SVG fait maison, sans bibliothèque de graphiques :
   - nombre de pas par épisode, avec moyenne mobile sur 50 épisodes ;
   - retour (somme des récompenses) par épisode ;

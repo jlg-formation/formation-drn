@@ -94,10 +94,6 @@ export default function App() {
             agent={agentAffiche}
             onSelectionner={setSelection}
           />
-          <p className="aide">
-            Cliquez sur une case pour voir les valeurs Q de ses quatre actions. Vert : valeur positive, rouge : valeur
-            négative. Trait pointillé bleu : trajet de l'agent. Point bleu : position de l'agent. Flèche : action préférée.
-          </p>
           {selectionValide !== undefined ? (
             <DetailCase
               cellule={selectionValide}
@@ -106,7 +102,7 @@ export default function App() {
               passages={instantane.passages}
             />
           ) : (
-            <p className="aide">Aucune case sélectionnée.</p>
+            <p className="aide">Cliquez sur une case pour voir les valeurs Q</p>
           )}
         </section>
 

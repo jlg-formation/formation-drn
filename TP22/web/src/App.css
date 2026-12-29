@@ -164,12 +164,12 @@ main {
   height: 100%;
 }
 
-.barre.positive {
+.barre {
   background: #22c55e;
 }
 
-.barre.negative {
-  background: #ef4444;
+.mur-valeur {
+  color: #9ca3af;
 }
 
 .valeur {
