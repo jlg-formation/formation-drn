@@ -1,0 +1,179 @@
+import { SCENARIOS, SCENARIO_PERSONNALISE, TAILLE_MAX, TAILLE_MIN, type Configuration, type Recompenses } from '../rl/configuration'
+import type { Rythme } from '../rl/messages'
+
+type Props = {
+  brouillon: Configuration
+  enCours: boolean
+  rythme: Rythme
+  onChange: (brouillon: Configuration) => void
+  onRythme: (rythme: Rythme) => void
+  onAppliquer: () => void
+  onNouveauLabyrinthe: () => void
+  onBasculer: () => void
+}
+
+function lireNombre(valeur: string): number {
+  return valeur === '' ? Number.NaN : Number(valeur)
+}
+
+export function Parametres({
+  brouillon,
+  enCours,
+  rythme,
+  onChange,
+  onRythme,
+  onAppliquer,
+  onNouveauLabyrinthe,
+  onBasculer,
+}: Props) {
+  const estPersonnalise = brouillon.scenarioId === SCENARIO_PERSONNALISE
+
+  const modifierRecompense = (cle: keyof Recompenses, valeur: string) => {
+    const recompenses = { ...brouillon.recompenses, [cle]: lireNombre(valeur) }
+    onChange({ ...brouillon, recompenses, recompensesPersonnalisees: recompenses })
+  }
+
+  const choisirScenario = (id: string) => {
+    const predefini = SCENARIOS.find((s) => s.id === id)
+    if (!predefini) {
+      onChange({
+        ...brouillon,
+        scenarioId: SCENARIO_PERSONNALISE,
+        recompenses: { ...brouillon.recompensesPersonnalisees },
+      })
+      return
+    }
+    onChange({ ...brouillon, scenarioId: id, recompenses: { ...predefini.recompenses } })
+  }
+
+  const modifierHyper = (cle: keyof Configuration, valeur: string) => {
+    onChange({ ...brouillon, [cle]: lireNombre(valeur) })
+  }
+
+  return (
+    <section className="carte parametres">
+      <h2>Paramètres</h2>
+
+      <div className="grille-champs">
+        <label>
+          Taille (4 à {TAILLE_MAX})
+          <input
+            type="number"
+            min={TAILLE_MIN}
+            max={TAILLE_MAX}
+            value={brouillon.taille}
+            onChange={(e) => modifierHyper('taille', e.target.value)}
+          />
+        </label>
+        <label>
+          Graine (seed)
+          <input
+            type="number"
+            min={0}
+            max={4294967295}
+            value={brouillon.seed}
+            onChange={(e) => modifierHyper('seed', e.target.value)}
+          />
+        </label>
+      </div>
+
+      <label className="pleine">
+        Scénario de récompenses
+        <select value={brouillon.scenarioId} onChange={(e) => choisirScenario(e.target.value)}>
+          {SCENARIOS.map((s) => (
+            <option key={s.id} value={s.id}>
+              {s.nom}
+            </option>
+          ))}
+          <option value={SCENARIO_PERSONNALISE}>5. Personnalisé</option>
+        </select>
+      </label>
+      <p className="aide">
+        {SCENARIOS.find((s) => s.id === brouillon.scenarioId)?.description ??
+          'Scénario personnalisé : les trois valeurs ci-dessous sont les vôtres.'}
+      </p>
+
+      <div className="grille-champs trois">
+        <label>
+          Sortie
+          <input type="number" step="any" disabled={!estPersonnalise} value={brouillon.recompenses.sortie} onChange={(e) => modifierRecompense('sortie', e.target.value)} />
+        </label>
+        <label>
+          Mur
+          <input type="number" step="any" disabled={!estPersonnalise} value={brouillon.recompenses.mur} onChange={(e) => modifierRecompense('mur', e.target.value)} />
+        </label>
+        <label>
+          Pas (fatigue)
+          <input type="number" step="any" disabled={!estPersonnalise} value={brouillon.recompenses.pas} onChange={(e) => modifierRecompense('pas', e.target.value)} />
+        </label>
+      </div>
+
+      <h3>Apprentissage</h3>
+      <div className="grille-champs trois">
+        <label>
+          α (taux d'apprentissage)
+          <input type="number" step="0.01" min={0.001} max={1} value={brouillon.alpha} onChange={(e) => modifierHyper('alpha', e.target.value)} />
+        </label>
+        <label>
+          γ (facteur d'escompte)
+          <input type="number" step="0.05" min={0} max={1} value={brouillon.gamma} onChange={(e) => modifierHyper('gamma', e.target.value)} />
+        </label>
+        <label>
+          Limite de pas par épisode
+          <input type="number" min={1} value={brouillon.maxPas} onChange={(e) => modifierHyper('maxPas', e.target.value)} />
+        </label>
+        <label>
+          ε début
+          <input type="number" step="0.05" min={0} max={1} value={brouillon.epsilonDebut} onChange={(e) => modifierHyper('epsilonDebut', e.target.value)} />
+        </label>
+        <label>
+          ε fin
+          <input type="number" step="0.01" min={0} max={1} value={brouillon.epsilonFin} onChange={(e) => modifierHyper('epsilonFin', e.target.value)} />
+        </label>
+        <label>
+          Épisodes de décroissance de ε
+          <input type="number" min={0} value={brouillon.epsilonEpisodes} onChange={(e) => modifierHyper('epsilonEpisodes', e.target.value)} />
+        </label>
+      </div>
+
+      <h3>Rythme de l'agent</h3>
+      <div className="grille-champs">
+        <label>
+          Vitesse : {rythme.maximum ? 'maximum' : `${rythme.vitesse} pas/s`}
+          <input
+            type="range"
+            min={1}
+            max={30}
+            step={1}
+            value={rythme.vitesse}
+            disabled={rythme.maximum}
+            onChange={(e) => onRythme({ ...rythme, vitesse: Number(e.target.value) })}
+          />
+        </label>
+      </div>
+      <label className="case-a-cocher">
+        <input
+          type="checkbox"
+          checked={rythme.maximum}
+          onChange={(e) => onRythme({ ...rythme, maximum: e.target.checked })}
+        />
+        Maximum
+      </label>
+
+      <div className="actions-bouton">
+        <button type="button" className="principal" onClick={onAppliquer}>
+          Appliquer et réinitialiser
+        </button>
+        <button type="button" onClick={onNouveauLabyrinthe}>
+          Nouveau labyrinthe
+        </button>
+        <button type="button" onClick={onBasculer}>
+          {enCours ? 'Mettre en pause' : 'Reprendre'}
+        </button>
+      </div>
+      <p className="aide">
+        Appliquer remet l'apprentissage à zéro avec les paramètres saisis. Nouveau labyrinthe tire une nouvelle graine.
+      </p>
+    </section>
+  )
+}

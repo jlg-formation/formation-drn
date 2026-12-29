@@ -26,6 +26,10 @@ run = "bun --cwd TP19/web run dev"
 description = "Lancer le site web du TP20 (plan de l'espace latent du VAE) en mode développement"
 run = "bun --cwd TP20/web run dev"
 
+[tasks."tp22:web"]
+description = "Lancer le site web du TP22 (Q-learning dans un labyrinthe) en mode développement"
+run = "bun --cwd TP22/web run dev"
+
 [tasks."tp12:train"]
 description = "Entraîner le CNN CIFAR-10, exporter le modèle ONNX et préparer les exemples du site"
 run = "uv run python TP12/train.py"

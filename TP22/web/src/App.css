@@ -1,0 +1,308 @@
+main {
+  height: 100vh;
+  padding: 0.6rem 0.8rem;
+  display: grid;
+  grid-template-rows: auto minmax(0, 1fr);
+  gap: 0.5rem;
+  overflow: hidden;
+}
+
+.entete h1 {
+  margin: 0;
+  font-size: 1.15rem;
+  line-height: 1.3;
+}
+
+.statut {
+  margin-left: 0.6rem;
+  padding: 0.1rem 0.55rem;
+  min-width: 9.5rem;
+  text-align: center;
+  border-radius: 999px;
+  background: #e5e7eb;
+  white-space: nowrap;
+  font-size: 0.78rem;
+  font-weight: 400;
+  vertical-align: middle;
+}
+
+.statut.actif {
+  background: #dcfce7;
+  color: #166534;
+}
+
+.grille-principale {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 0.9fr) minmax(0, 1fr);
+  gap: 0.6rem;
+  min-height: 0;
+}
+
+/* Petit écran : une colonne, la page peut alors défiler. */
+@media (max-width: 1000px) {
+  main {
+    height: auto;
+    overflow: visible;
+  }
+
+  .grille-principale {
+    grid-template-columns: 1fr;
+  }
+}
+
+.carte {
+  background: #fff;
+  border: 1px solid #e5e7eb;
+  border-radius: 10px;
+  padding: 0.6rem 0.8rem;
+  display: grid;
+  align-content: start;
+  gap: 0.35rem;
+  min-height: 0;
+  overflow: hidden;
+}
+
+.carte h2 {
+  margin: 0;
+  font-size: 1rem;
+}
+
+.carte h3 {
+  margin: 0.1rem 0 0;
+  font-size: 0.9rem;
+}
+
+.entete-labyrinthe {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 0.3rem;
+}
+
+.entete-labyrinthe h2 {
+  white-space: nowrap;
+}
+
+.case-a-cocher {
+  flex-basis: 100%;
+  font-size: 0.85rem;
+  display: flex;
+  gap: 0.35rem;
+  align-items: center;
+}
+
+.labyrinthe {
+  width: min(100%, 340px);
+  aspect-ratio: 1;
+  justify-self: center;
+  background: #fafafa;
+  border-radius: 6px;
+}
+
+
+.labyrinthe .case {
+  cursor: pointer;
+}
+
+.labyrinthe .case:hover rect:first-child {
+  stroke: #94a3b8;
+  stroke-width: 2;
+}
+
+.aide {
+  margin: 0;
+  font-size: 0.85rem;
+  color: #6b7280;
+}
+
+.coords {
+  font-weight: 400;
+  color: #6b7280;
+  font-size: 0.9rem;
+}
+
+.detail-case .actions {
+  list-style: none;
+  padding: 0;
+  margin: 0.5rem 0 0;
+  display: grid;
+  gap: 0.35rem;
+}
+
+.detail-case .actions li {
+  display: grid;
+  grid-template-columns: 4.5rem 3rem 1fr 4.5rem;
+  align-items: center;
+  gap: 0.5rem;
+  padding: 0.2rem 0.4rem;
+  border-radius: 6px;
+}
+
+.detail-case .actions li.meilleure {
+  background: #fef9c3;
+}
+
+.mur-tag {
+  font-size: 0.75rem;
+  background: #fee2e2;
+  color: #991b1b;
+  border-radius: 4px;
+  padding: 0 0.35rem;
+  text-align: center;
+}
+
+.barre-piste {
+  height: 0.7rem;
+  background: #f3f4f6;
+  border-radius: 4px;
+  overflow: hidden;
+}
+
+.barre {
+  display: block;
+  height: 100%;
+}
+
+.barre.positive {
+  background: #22c55e;
+}
+
+.barre.negative {
+  background: #ef4444;
+}
+
+.valeur {
+  font-variant-numeric: tabular-nums;
+  text-align: right;
+}
+
+.parametres {
+  gap: 0.28rem;
+}
+
+.parametres .grille-champs {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 0.4rem 0.6rem;
+}
+
+.parametres .grille-champs.trois {
+  grid-template-columns: repeat(3, 1fr);
+}
+
+.parametres label {
+  display: grid;
+  gap: 0.1rem;
+  font-size: 0.85rem;
+  color: #374151;
+}
+
+.parametres label.pleine {
+  grid-column: 1 / -1;
+}
+
+.parametres input,
+.parametres select {
+  padding: 0.25rem 0.45rem;
+  border: 1px solid #d1d5db;
+  border-radius: 6px;
+  width: 100%;
+}
+
+.parametres .case-a-cocher {
+  display: flex;
+  align-items: center;
+  gap: 0.35rem;
+}
+
+.parametres .case-a-cocher input {
+  width: auto;
+}
+
+.parametres input[type='number']:disabled {
+  background: #f3f4f6;
+  color: #6b7280;
+  cursor: not-allowed;
+}
+
+.actions-bouton {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.5rem;
+}
+
+.statistiques .kpis {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(150px, 1fr));
+  gap: 0.6rem;
+}
+
+.kpis > div {
+  background: #f9fafb;
+  border-radius: 8px;
+  padding: 0.4rem 0.6rem;
+  display: grid;
+}
+
+.kpi-valeur {
+  font-size: 1.2rem;
+  font-weight: 700;
+  font-variant-numeric: tabular-nums;
+}
+
+.kpi-label {
+  font-size: 0.8rem;
+  color: #6b7280;
+}
+
+figure {
+  margin: 0;
+  display: grid;
+  gap: 0.25rem;
+}
+
+figcaption {
+  font-size: 0.9rem;
+  color: #374151;
+}
+
+figure svg {
+  width: 100%;
+  height: auto;
+  max-height: 125px;
+}
+
+figure .grille {
+  stroke: #e5e7eb;
+}
+
+figure .axe {
+  font-size: 11px;
+  fill: #6b7280;
+}
+
+figure .courbe-brute {
+  fill: none;
+  stroke: #9ca3af;
+  stroke-width: 1.2;
+  opacity: 0.6;
+}
+
+figure .courbe-moyenne {
+  fill: none;
+  stroke: #111827;
+  stroke-width: 2.2;
+}
+
+.listes {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 1rem;
+}
+
+.listes ol {
+  margin: 0.25rem 0 0;
+  padding-left: 1.5rem;
+  font-size: 0.9rem;
+}
