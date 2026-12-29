@@ -37,6 +37,12 @@
     "TP20/web": {
       "name": "tp20-web",
     },
+    "TP21/web": {
+      "name": "tp21-web",
+      "dependencies": {
+        "onnxruntime-web": "^1.31.1",
+      },
+    },
     "TP24/web": {
       "name": "tp24-web",
       "dependencies": {
@@ -271,6 +277,8 @@
     "tp19-web": ["tp19-web@workspace:TP19/web"],
 
     "tp20-web": ["tp20-web@workspace:TP20/web"],
+
+    "tp21-web": ["tp21-web@workspace:TP21/web"],
 
     "tp24-web": ["tp24-web@workspace:TP24/web"],
 
