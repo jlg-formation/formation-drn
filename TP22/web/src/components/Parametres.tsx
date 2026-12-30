@@ -109,29 +109,29 @@ export function Parametres({
       </div>
 
       <h3>Apprentissage</h3>
-      <div className="grille-champs trois">
-        <label>
-          α (taux d'apprentissage)
+      <div className="grille-champs trois apprentissage">
+        <label title="Taux d'apprentissage">
+          α appr.
           <input type="number" step="0.01" min={0.001} max={1} value={brouillon.alpha} onChange={(e) => modifierHyper('alpha', e.target.value)} />
         </label>
-        <label>
-          γ (facteur d'escompte)
+        <label title="Facteur d'escompte">
+          γ escompte
           <input type="number" step="0.05" min={0} max={1} value={brouillon.gamma} onChange={(e) => modifierHyper('gamma', e.target.value)} />
         </label>
-        <label>
-          Limite de pas par épisode
+        <label title="Limite de pas par épisode">
+          Pas max / ép.
           <input type="number" min={1} value={brouillon.maxPas} onChange={(e) => modifierHyper('maxPas', e.target.value)} />
         </label>
-        <label>
+        <label title="ε de départ">
           ε début
           <input type="number" step="0.05" min={0} max={1} value={brouillon.epsilonDebut} onChange={(e) => modifierHyper('epsilonDebut', e.target.value)} />
         </label>
-        <label>
+        <label title="ε d'arrivée">
           ε fin
           <input type="number" step="0.01" min={0} max={1} value={brouillon.epsilonFin} onChange={(e) => modifierHyper('epsilonFin', e.target.value)} />
         </label>
-        <label>
-          Épisodes de décroissance de ε
+        <label title="Épisodes de décroissance de ε">
+          ε décr. (ép.)
           <input type="number" min={0} value={brouillon.epsilonEpisodes} onChange={(e) => modifierHyper('epsilonEpisodes', e.target.value)} />
         </label>
       </div>

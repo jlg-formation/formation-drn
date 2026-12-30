@@ -1,4 +1,5 @@
 import { NB_ACTIONS } from '../rl/labyrinthe'
+import { meilleureActionOuverte } from '../rl/entrainement'
 
 const TAILLE_CASE = 100
 
@@ -41,13 +42,7 @@ export function Labyrinthe({
   onSelectionner,
 }: Props) {
   const n = taille * taille
-  const meilleures = Array.from({ length: n }, (_, cellule) => {
-    let indice = 0
-    for (let action = 1; action < NB_ACTIONS; action++) {
-      if (q[cellule * NB_ACTIONS + action] > q[cellule * NB_ACTIONS + indice]) indice = action
-    }
-    return indice
-  })
+  const meilleures = Array.from({ length: n }, (_, cellule) => meilleureActionOuverte(q, passages, cellule))
   const valeursMax = Array.from({ length: n }, (_, cellule) => q[cellule * NB_ACTIONS + meilleures[cellule]])
   const echelle = Math.max(1e-9, ...valeursMax.map((v) => Math.abs(v)))
   const taille_svg = taille * TAILLE_CASE

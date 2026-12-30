@@ -30,6 +30,21 @@ export function meilleureAction(q: Float64Array, cellule: number): number {
   return choix
 }
 
+// Meilleure direction parmi les côtés ouverts : un mur n'est pas un choix.
+export function meilleureActionOuverte(q: Float64Array, passages: Uint8Array, cellule: number): number {
+  let choix = -1
+  for (let action = 0; action < NB_ACTIONS; action++) {
+    if (passages[cellule * NB_ACTIONS + action] !== 1) continue
+    if (choix === -1 || q[cellule * NB_ACTIONS + action] > q[cellule * NB_ACTIONS + choix]) choix = action
+  }
+  return choix
+}
+
+// V(s) = max sur les directions ouvertes de Q(s, a).
+export function valeurEtat(q: Float64Array, passages: Uint8Array, cellule: number): number {
+  return q[cellule * NB_ACTIONS + meilleureActionOuverte(q, passages, cellule)]
+}
+
 // Chemin suivi par la politique gloutonne, depuis l'entrée. Il s'arrête à la sortie,
 // sur un mur, ou après un nombre de pas qui exclut toute boucle infinie.
 export function cheminGourmand(labyrinthe: Labyrinthe, q: Float64Array): number[] {
@@ -100,11 +115,7 @@ export class Entrainement {
   }
 
   private valeurMax(cellule: number): number {
-    let max = this.q[cellule * NB_ACTIONS]
-    for (let action = 1; action < NB_ACTIONS; action++) {
-      max = Math.max(max, this.q[cellule * NB_ACTIONS + action])
-    }
-    return max
+    return valeurEtat(this.q, this.labyrinthe.passages, cellule)
   }
 
   // Les ex æquo sont départagés au hasard (échantillonnage par réservoir) avec le générateur de l'agent.

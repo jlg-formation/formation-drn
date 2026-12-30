@@ -20,11 +20,17 @@ bun --cwd TP22/web run dev
 - **Labyrinthe** généré aléatoirement (backtracker itératif), taille configurable de 4 à 15.
   Le bouton « Nouveau labyrinthe » tire une nouvelle graine et repart de zéro.
 - **Entrée** en haut à gauche, **sortie** en bas à droite.
-- **Vue des valeurs Q** : chaque case est colorée selon sa meilleure valeur. Une flèche
-  indique l'action gloutonne. Un clic sur une case dessine la case avec ses murs et une flèche
-  par direction, accompagnée de sa valeur Q. L'épaisseur de la flèche est d'autant plus grande
-  que la valeur est bonne (échelle relative aux directions ouvertes), et la meilleure est en vert.
-  Les directions bloquées par un mur sont dessinées en gris, avec leur valeur.
+- **Aide** (icône « ? » dans l'en-tête) : boîte de dialogue qui explique le projet, les équations de Bellman
+  simplifiées pour ce labyrinthe, la mise à jour Q-learning, ε-greedy, les scénarios et les limites.
+  Elle affiche les valeurs α, γ, ε, seed et limite de pas actuelles.
+- **Vue des valeurs Q** : chaque case est colorée selon sa valeur V(s), soit le maximum des Q(s, a)
+  sur les directions ouvertes. Une flèche indique l'action gloutonne. Un clic sur une case dessine
+  la case avec ses murs, une flèche par direction accompagnée de sa valeur Q, et un titre
+  `v(ligne, colonne) = V(s)` (numérotation à partir de 1). L'épaisseur de la flèche est d'autant
+  plus grande que la valeur est bonne (échelle relative aux directions ouvertes), et la meilleure
+  est en vert. Les directions bloquées par un mur sont dessinées en gris, avec leur valeur.
+  La cible d'apprentissage utilise aussi ce maximum sur les directions ouvertes. Au survol d'une valeur,
+  une info-bulle indique la paire, par exemple `Q(5, 6, droite) = 0.842`.
 - **Statistiques** en SVG fait maison, sans bibliothèque de graphiques :
   - nombre de pas par épisode, avec moyenne mobile sur 50 épisodes ;
   - retour (somme des récompenses) par épisode ;
@@ -46,7 +52,7 @@ Mise à jour du Q-learning à chaque pas :
 Q(s, a) ← Q(s, a) + α · [ r + γ · max_a' Q(s', a') − Q(s, a) ]
 ```
 
-- Sur la sortie (état terminal), le terme `γ · max Q(s')` est nul.
+- Sur la sortie (état terminal), le terme `γ · max Q(s')` est nul. Le max porte sur les directions ouvertes de `s'`.
 - Une tentative de passage dans un mur laisse l'agent sur place, applique la pénalité
   `mur` et compte comme un pas.
 - Politique ε-greedy : avec probabilité ε, action aléatoire ; sinon, action gloutonne

@@ -1,4 +1,5 @@
 import { ACTIONS, NB_ACTIONS } from '../rl/labyrinthe'
+import { valeurEtat } from '../rl/entrainement'
 
 type Props = {
   cellule: number
@@ -36,6 +37,7 @@ export function DetailCase({ cellule, taille, q, passages }: Props) {
   const ligne = Math.floor(cellule / taille)
   const colonne = cellule % taille
   const valeurs = Array.from({ length: NB_ACTIONS }, (_, action) => q[cellule * NB_ACTIONS + action])
+  const valeurV = valeurEtat(q, passages, cellule)
   const ouvertes = ACTIONS.map((_, indice) => passages[cellule * NB_ACTIONS + indice] === 1)
   // Les flèches ne comparent que les directions ouvertes : un mur n'est pas un choix.
   const valeursOuvertes = valeurs.filter((_, indice) => ouvertes[indice])
@@ -49,7 +51,7 @@ export function DetailCase({ cellule, taille, q, passages }: Props) {
   return (
     <div className="detail-case">
       <h3>
-        Case {cellule} <span className="coords">L{ligne + 1}, C{colonne + 1}</span>
+        v({ligne + 1},{colonne + 1}) = {valeurV.toFixed(3)}
       </h3>
       <svg className="detail-svg" viewBox={`-${MARGE_X} -${MARGE_Y} ${COTE + 2 * MARGE_X} ${COTE + 2 * MARGE_Y}`} role="img" aria-label={`Case ${cellule}`}>
         <rect x={0} y={0} width={COTE} height={COTE} fill="#f9fafb" />
@@ -79,7 +81,7 @@ export function DetailCase({ cellule, taille, q, passages }: Props) {
           const texte = TEXTES[indice]
           return (
             <g key={action.nom}>
-              <title>{`${action.nom}${ouverte ? '' : ' (mur)'} : ${valeur.toFixed(3)}`}</title>
+              <title>{`Q(${ligne + 1}, ${colonne + 1}, ${action.nom})${ouverte ? '' : ' (mur)'} = ${valeur.toFixed(3)}`}</title>
               <line x1={queue[0]} y1={queue[1]} x2={base[0]} y2={base[1]} stroke={couleur} strokeWidth={3 + 6 * fraction} strokeLinecap="round" />
               <polygon points={tete.map((p) => p.join(',')).join(' ')} fill={couleur} />
               <text

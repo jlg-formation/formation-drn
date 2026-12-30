@@ -7,10 +7,137 @@ main {
   overflow: hidden;
 }
 
+.entete {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 0.5rem;
+}
+
 .entete h1 {
   margin: 0;
   font-size: 1.15rem;
   line-height: 1.3;
+}
+
+.bouton-aide {
+  flex: none;
+  display: grid;
+  place-items: center;
+  width: 2rem;
+  height: 2rem;
+  padding: 0;
+  border: 1px solid #d1d5db;
+  border-radius: 50%;
+  background: #fff;
+  color: #374151;
+  cursor: pointer;
+}
+
+.bouton-aide:hover {
+  background: #f3f4f6;
+  color: #0a74ff;
+}
+
+.aide-modale {
+  width: min(760px, calc(100vw - 2rem));
+  max-height: calc(100vh - 2rem);
+  padding: 0;
+  border: 1px solid #e5e7eb;
+  border-radius: 10px;
+  box-shadow: 0 20px 50px rgb(0 0 0 / 0.25);
+}
+
+.aide-modale::backdrop {
+  background: rgb(17 24 39 / 0.45);
+}
+
+.aide-entete {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  padding: 0.7rem 1rem;
+  border-bottom: 1px solid #e5e7eb;
+}
+
+.aide-entete h2 {
+  margin: 0;
+  font-size: 1.05rem;
+}
+
+.bouton-fermer {
+  width: 2rem;
+  height: 2rem;
+  padding: 0;
+  border: none;
+  border-radius: 6px;
+  background: transparent;
+  font-size: 1.4rem;
+  line-height: 1;
+  cursor: pointer;
+}
+
+.bouton-fermer:hover {
+  background: #f3f4f6;
+}
+
+.aide-contenu {
+  overflow-y: auto;
+  max-height: calc(100vh - 7rem);
+  padding: 0.8rem 1.1rem 1rem;
+  display: grid;
+  gap: 0.9rem;
+  font-size: 0.92rem;
+  line-height: 1.5;
+  color: #1f2937;
+}
+
+.aide-contenu h3 {
+  margin: 0 0 0.3rem;
+  font-size: 0.98rem;
+}
+
+.aide-contenu p {
+  margin: 0.3rem 0;
+}
+
+.aide-contenu ul {
+  margin: 0.3rem 0;
+  padding-left: 1.3rem;
+}
+
+.aide-contenu pre {
+  margin: 0.4rem 0;
+  padding: 0.5rem 0.7rem;
+  background: #f9fafb;
+  border: 1px solid #e5e7eb;
+  border-radius: 6px;
+  overflow-x: auto;
+  font-size: 0.95rem;
+}
+
+.aide-contenu code {
+  padding: 0 0.2rem;
+  background: #f3f4f6;
+  border-radius: 4px;
+  font-size: 0.88em;
+}
+
+.aide-contenu table {
+  border-collapse: collapse;
+  font-size: 0.88rem;
+}
+
+.aide-contenu th,
+.aide-contenu td {
+  padding: 0.2rem 0.7rem;
+  border-bottom: 1px solid #e5e7eb;
+  text-align: right;
+}
+
+.aide-contenu th:first-child,
+.aide-contenu td:first-child {
+  text-align: left;
 }
 
 .statut {
@@ -119,12 +246,6 @@ main {
   color: #6b7280;
 }
 
-.coords {
-  font-weight: 400;
-  color: #6b7280;
-  font-size: 0.9rem;
-}
-
 .detail-svg {
   display: block;
   width: min(280px, 100%);
@@ -202,6 +323,11 @@ main {
 .parametres .curseur-vitesse:disabled {
   opacity: 0.5;
   cursor: not-allowed;
+}
+
+/* Libellés courts sur une ligne ; le nom complet est en info-bulle. */
+.apprentissage label {
+  white-space: nowrap;
 }
 
 .parametres .case-a-cocher {

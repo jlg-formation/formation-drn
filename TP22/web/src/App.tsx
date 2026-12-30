@@ -1,5 +1,6 @@
 import { useEffect, useRef, useState } from 'react'
 import './App.css'
+import { AideModale } from './components/AideModale'
 import { DetailCase } from './components/DetailCase'
 import { Labyrinthe } from './components/Labyrinthe'
 import { Parametres } from './components/Parametres'
@@ -68,6 +69,7 @@ export default function App() {
     <main>
       <header className="entete">
         <h1>Reinforcement learning dans un labyrinthe</h1>
+        <AideModale configuration={configuration} />
       </header>
 
       <div className="grille-principale">
