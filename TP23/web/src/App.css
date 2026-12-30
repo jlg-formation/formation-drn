@@ -1,0 +1,114 @@
+.application {
+  max-width: 1200px;
+  margin: 0 auto;
+  padding: 6px 12px;
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+
+.entete {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: 4px 12px;
+}
+
+.entete h1 {
+  margin: 0;
+  font-size: 20px;
+}
+
+.entete p {
+  margin: 0;
+  font-size: 13px;
+  color: #4b5563;
+}
+
+.commandes {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px 12px;
+  padding: 6px 10px;
+  background: #f9fafb;
+  border: 1px solid #e5e7eb;
+  border-radius: 8px;
+}
+
+.commandes label {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  font-size: 12px;
+}
+
+.commandes input[type='number'] {
+  width: 70px;
+}
+
+.commandes input[type='range'] {
+  width: 150px;
+}
+
+.panneaux {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(360px, 1fr));
+  gap: 10px;
+}
+
+.panneau {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  padding: 10px;
+  border: 2px solid;
+  border-radius: 10px;
+  background: #ffffff;
+}
+
+.panneau h2 {
+  margin: 0;
+  font-size: 16px;
+}
+
+.panneau header p,
+.panneau .note {
+  margin: 2px 0 0;
+  font-size: 12px;
+  line-height: 1.35;
+  color: #4b5563;
+}
+
+.scene,
+.courbe {
+  width: min(100%, 440px);
+  align-self: center;
+  height: auto;
+  border: 1px solid #e5e7eb;
+  border-radius: 6px;
+}
+
+.indicateurs {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 6px;
+  margin: 0;
+}
+
+.indicateurs div {
+  padding: 3px 6px;
+  background: #f3f4f6;
+  border-radius: 6px;
+}
+
+.indicateurs dt {
+  font-size: 11px;
+  color: #6b7280;
+}
+
+.indicateurs dd {
+  margin: 0;
+  font-size: 14px;
+  font-weight: 600;
+}
