@@ -18,24 +18,29 @@ bun --cwd TP22/web run dev
 ## Ce qui est fourni
 
 - **Labyrinthe** généré aléatoirement (backtracker itératif), taille configurable de 4 à 15.
-  Le bouton « Nouveau labyrinthe » tire une nouvelle graine et repart de zéro.
 - **Entrée** en haut à gauche, **sortie** en bas à droite.
 - **Aide** (icône « ? » dans l'en-tête) : boîte de dialogue qui explique le projet, les équations de Bellman
   simplifiées pour ce labyrinthe, la mise à jour Q-learning, ε-greedy, les scénarios et les limites.
   Elle affiche les valeurs α, γ, ε, seed et limite de pas actuelles.
 - **Vue des valeurs Q** : chaque case est colorée selon sa valeur V(s), soit le maximum des Q(s, a)
-  sur les directions ouvertes. Une flèche indique l'action gloutonne. Un clic sur une case dessine
+  sur les quatre directions, murs compris. Une flèche indique l'action gloutonne. Un clic sur une case dessine
   la case avec ses murs, une flèche par direction accompagnée de sa valeur Q, et un titre
   `v(ligne, colonne) = V(s)` (numérotation à partir de 1). L'épaisseur de la flèche est d'autant
-  plus grande que la valeur est bonne (échelle relative aux directions ouvertes), et la meilleure
-  est en vert. Les directions bloquées par un mur sont dessinées en gris, avec leur valeur.
-  La cible d'apprentissage utilise aussi ce maximum sur les directions ouvertes. Au survol d'une valeur,
-  une info-bulle indique la paire, par exemple `Q(5, 6, droite) = 0.842`.
+  plus grande que la valeur est bonne, et la meilleure est en vert. Les directions bloquées par un mur
+  sont dessinées en gris, avec leur valeur, et comparées aux autres.
+  La cible d'apprentissage utilise aussi ce maximum sur les quatre directions. Au survol d'une valeur,
+  une info-bulle indique la paire, par exemple `Q(5, 6, est) = 0.842`.
+- **Politique de l'agent** (premier champ des paramètres) : Bellman (apprise) entraîne la table Q avec ε-greedy ;
+  Aléatoire, Main gauche et Priorité absolue sont des politiques fixes jouées par l'agent, sans mise à jour de Q.
+  Appliquer remet l'apprentissage à zéro.
 - **Statistiques** en SVG fait maison, sans bibliothèque de graphiques :
   - nombre de pas par épisode, avec moyenne mobile sur 50 épisodes ;
   - retour (somme des récompenses) par épisode ;
   - indicateurs : épisodes, taux de succès, pas moyens, ε courant ;
-  - liste des 5 premiers et des 5 derniers épisodes.
+  - liste des 5 premiers et des 5 derniers épisodes ;
+  - tableau de comparaison de quatre politiques (aléatoire, main gauche, priorité absolue, Bellman apprise), calculé
+    à la demande par le bouton « Comparer les politiques » : pas, retour et issue. Cliquer sur une ligne trace son
+    trajet en violet sur le labyrinthe.
 - **Persistance** : l'état (table Q, historique, générateur, configuration) est sauvegardé
   dans IndexedDB toutes les 5 secondes, entre deux épisodes. Au rechargement, l'apprentissage reprend là où il s'était arrêté.
 - **Rythme de l'agent** (section « Rythme de l'agent ») :
@@ -52,7 +57,7 @@ Mise à jour du Q-learning à chaque pas :
 Q(s, a) ← Q(s, a) + α · [ r + γ · max_a' Q(s', a') − Q(s, a) ]
 ```
 
-- Sur la sortie (état terminal), le terme `γ · max Q(s')` est nul. Le max porte sur les directions ouvertes de `s'`.
+- Sur la sortie (état terminal), le terme `γ · max Q(s')` est nul. Le max porte sur les quatre directions de `s'`, murs compris.
 - Une tentative de passage dans un mur laisse l'agent sur place, applique la pénalité
   `mur` et compte comme un pas.
 - Politique ε-greedy : avec probabilité ε, action aléatoire ; sinon, action gloutonne
@@ -69,7 +74,7 @@ Q(s, a) ← Q(s, a) + α · [ r + γ · max_a' Q(s', a') − Q(s, a) ]
 | γ (facteur d'escompte)   | 0.9 | Poids des récompenses futures, entre 0 et 1         |
 | ε début / ε fin      | 1.0 / 0.05 | Exploration initiale et finale                    |
 | Épisodes de décroissance de ε | 500 | Nombre d'épisodes pour passer de ε début à ε fin |
-| Pas maximum par épisode | 200 | Limite de pas ; l'épisode se termine à cette limite sans succès |
+| Pas maximum par épisode | 500 | Limite de pas ; l'épisode se termine à cette limite sans succès |
 
 ## Scénarios de récompenses
 

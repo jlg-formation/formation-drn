@@ -3,10 +3,10 @@ import type { Rng } from './rng'
 export const NB_ACTIONS = 4
 
 export const ACTIONS = [
-  { nom: 'haut', ligne: -1, colonne: 0 },
-  { nom: 'droite', ligne: 0, colonne: 1 },
-  { nom: 'bas', ligne: 1, colonne: 0 },
-  { nom: 'gauche', ligne: 0, colonne: -1 },
+  { nom: 'nord', ligne: -1, colonne: 0 },
+  { nom: 'est', ligne: 0, colonne: 1 },
+  { nom: 'sud', ligne: 1, colonne: 0 },
+  { nom: 'ouest', ligne: 0, colonne: -1 },
 ] as const
 
 // passages[cellule * 4 + action] = 1 si le mur de ce côté est ouvert, 0 sinon.

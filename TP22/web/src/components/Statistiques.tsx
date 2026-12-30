@@ -1,4 +1,5 @@
 import type { Statistique } from '../rl/entrainement'
+import { POLITIQUES, type Politique, type ResultatPolitique } from '../rl/politiques'
 
 const LARGEUR = 640
 const HAUTEUR = 240
@@ -83,9 +84,23 @@ type Props = {
   episodes: number
   epsilon: number
   maxPas: number
+  comparaison?: ResultatPolitique[]
+  onComparer: () => void
+  politiqueTracee?: Politique
+  onTracer: (politique: Politique | undefined) => void
 }
 
-export function Statistiques({ historique, premiers, episodes, epsilon, maxPas }: Props) {
+export function Statistiques({
+  historique,
+  premiers,
+  episodes,
+  epsilon,
+  maxPas,
+  comparaison,
+  onComparer,
+  politiqueTracee,
+  onTracer,
+}: Props) {
   const derniers = historique.slice(-100)
   const reussite = derniers.length === 0 ? 0 : derniers.filter((s) => s.succes).length / derniers.length
   const derniers50 = historique.slice(-FENETRE_MOYENNE)
@@ -114,6 +129,52 @@ export function Statistiques({ historique, premiers, episodes, epsilon, maxPas }
           <span className="kpi-label">pas moyens (50 derniers, max {maxPas})</span>
         </div>
       </div>
+
+      <div className="comparaison-entete">
+        <button type="button" onClick={onComparer}>
+          Comparer les politiques
+        </button>
+      </div>
+
+      <table className="comparaison">
+        <caption>Politiques sur ce labyrinthe</caption>
+        <thead>
+          <tr>
+            <th>Politique</th>
+            <th>Pas</th>
+            <th>Retour</th>
+            <th>Issue</th>
+          </tr>
+        </thead>
+        <tbody>
+          {POLITIQUES.map((p) => {
+            const r = comparaison?.find((resultat) => resultat.politique === p.id)
+            const selectionnee = politiqueTracee === p.id
+            const issue = r === undefined ? '' : r.succes ? '✔ sortie' : r.boucle ? '↻ boucle' : '✘ non sortie'
+            return (
+              <tr key={p.id} className={selectionnee ? 'choisie' : undefined}>
+                <td>
+                  {r === undefined ? (
+                    p.nom
+                  ) : (
+                    <button
+                      type="button"
+                      className="bouton-politique"
+                      aria-pressed={selectionnee}
+                      onClick={() => onTracer(selectionnee ? undefined : p.id)}
+                    >
+                      {p.nom}
+                    </button>
+                  )}
+                </td>
+                <td>{r?.pas ?? ''}</td>
+                <td>{r ? r.retour.toFixed(2) : ''}</td>
+                <td>{issue}</td>
+              </tr>
+            )
+          })}
+        </tbody>
+      </table>
 
       <Graphique
         titre="Nombre de pas par épisode (gris : brut, noir : moyenne mobile sur 50)"

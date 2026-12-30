@@ -1,5 +1,5 @@
 import { ACTIONS, NB_ACTIONS } from '../rl/labyrinthe'
-import { valeurEtat } from '../rl/entrainement'
+import { meilleureAction, valeurEtat } from '../rl/valeurs'
 
 type Props = {
   cellule: number
@@ -17,7 +17,7 @@ const MARGE_Y = 32
 // Flèche collée à son côté : pointe à PROFONDEUR_POINTE dans la case, queue à PROFONDEUR_QUEUE.
 const PROFONDEUR_POINTE = 14
 const PROFONDEUR_QUEUE = 54
-// Position de la valeur de chaque direction, dans l'ordre de ACTIONS : haut, droite, bas, gauche.
+// Position de la valeur de chaque direction, dans l'ordre de ACTIONS : nord, est, sud, ouest.
 // Chaque valeur est juste au-delà du mur de son côté, alignée sur la flèche.
 const TEXTES = [
   { x: CENTRE, y: -10, anchor: 'middle' as const },
@@ -25,7 +25,7 @@ const TEXTES = [
   { x: CENTRE, y: COTE + 20, anchor: 'middle' as const },
   { x: -10, y: CENTRE + 5, anchor: 'end' as const },
 ]
-// Côtés de la case dans l'ordre de ACTIONS : haut, droite, bas, gauche.
+// Côtés de la case dans l'ordre de ACTIONS : nord, est, sud, ouest.
 const COTES = [
   { x1: 0, y1: 0, x2: COTE, y2: 0 },
   { x1: COTE, y1: 0, x2: COTE, y2: COTE },
@@ -37,16 +37,12 @@ export function DetailCase({ cellule, taille, q, passages }: Props) {
   const ligne = Math.floor(cellule / taille)
   const colonne = cellule % taille
   const valeurs = Array.from({ length: NB_ACTIONS }, (_, action) => q[cellule * NB_ACTIONS + action])
-  const valeurV = valeurEtat(q, passages, cellule)
+  const valeurV = valeurEtat(q, cellule)
   const ouvertes = ACTIONS.map((_, indice) => passages[cellule * NB_ACTIONS + indice] === 1)
-  // Les flèches ne comparent que les directions ouvertes : un mur n'est pas un choix.
-  const valeursOuvertes = valeurs.filter((_, indice) => ouvertes[indice])
-  const minOuvertes = Math.min(...valeursOuvertes)
-  const maxOuvertes = Math.max(...valeursOuvertes)
-  const meilleure = valeurs.reduce(
-    (choix, valeur, indice) => (ouvertes[indice] && (choix === -1 || valeur > valeurs[choix]) ? indice : choix),
-    -1,
-  )
+  // Les quatre directions sont comparées, murs compris : un mur reste une action possible.
+  const minValeurs = Math.min(...valeurs)
+  const maxValeurs = Math.max(...valeurs)
+  const meilleure = meilleureAction(q, cellule)
 
   return (
     <div className="detail-case">
@@ -63,8 +59,8 @@ export function DetailCase({ cellule, taille, q, passages }: Props) {
         {ACTIONS.map((action, indice) => {
           const valeur = valeurs[indice]
           const ouverte = ouvertes[indice]
-          // Une direction bloquée reste visible en gris ; l'épaisseur seule porte la comparaison.
-          const fraction = !ouverte ? 0 : maxOuvertes > minOuvertes ? (valeur - minOuvertes) / (maxOuvertes - minOuvertes) : 1
+          // Une direction bloquée reste grise, mais son épaisseur compare sa valeur aux autres directions.
+          const fraction = maxValeurs > minValeurs ? (valeur - minValeurs) / (maxValeurs - minValeurs) : 1
           const [ux, uy] = [action.colonne, action.ligne]
           // Ancre au milieu du côté ; la flèche reste à l'intérieur, dirigée vers ce côté.
           const ancre = [CENTRE + ux * CENTRE, CENTRE + uy * CENTRE]

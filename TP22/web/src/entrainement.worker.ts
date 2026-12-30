@@ -111,13 +111,6 @@ contexte.onmessage = (evenement) => {
     case 'appliquer':
       reinitialiser(commande.configuration)
       break
-    case 'nouveauLabyrinthe':
-      // Une nouvelle graine génère un nouveau labyrinthe et remet l'apprentissage à zéro.
-      reinitialiser({
-        ...normaliserConfiguration(commande.configuration),
-        seed: Math.floor(Math.random() * 4294967296),
-      })
-      break
     case 'definirEnCours':
       if (entrainement) {
         entrainement.enCours = commande.enCours

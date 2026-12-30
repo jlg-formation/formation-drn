@@ -1,5 +1,5 @@
 import { NB_ACTIONS } from '../rl/labyrinthe'
-import { meilleureActionOuverte } from '../rl/entrainement'
+import { meilleureAction } from '../rl/valeurs'
 
 const TAILLE_CASE = 100
 
@@ -10,6 +10,8 @@ type Props = {
   selection?: number
   dernierChemin: number[]
   cheminGourmand?: number[]
+  // Trajet de la politique choisie dans le tableau de comparaison.
+  cheminPolitique?: number[]
   // Position de l'agent à dessiner, si elle est affichée.
   agent?: number
   onSelectionner: (cellule: number) => void
@@ -38,11 +40,12 @@ export function Labyrinthe({
   selection,
   dernierChemin,
   cheminGourmand,
+  cheminPolitique,
   agent,
   onSelectionner,
 }: Props) {
   const n = taille * taille
-  const meilleures = Array.from({ length: n }, (_, cellule) => meilleureActionOuverte(q, passages, cellule))
+  const meilleures = Array.from({ length: n }, (_, cellule) => meilleureAction(q, cellule))
   const valeursMax = Array.from({ length: n }, (_, cellule) => q[cellule * NB_ACTIONS + meilleures[cellule]])
   const echelle = Math.max(1e-9, ...valeursMax.map((v) => Math.abs(v)))
   const taille_svg = taille * TAILLE_CASE
@@ -119,6 +122,9 @@ export function Labyrinthe({
       )}
       {cheminGourmand && cheminGourmand.length > 1 && (
         <polyline points={points(cheminGourmand, taille)} fill="none" stroke="#f97316" strokeWidth={7} strokeLinejoin="round" opacity={0.85} />
+      )}
+      {cheminPolitique && cheminPolitique.length > 1 && (
+        <polyline points={points(cheminPolitique, taille)} fill="none" stroke="#7c3aed" strokeWidth={6} strokeLinejoin="round" opacity={0.9} />
       )}
 
       {agent !== undefined && (

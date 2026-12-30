@@ -63,7 +63,7 @@ export function AideModale({ configuration: c }: Props) {
               <code>{c.seed}</code>. L'agent ne connaît pas le labyrinthe : il apprend uniquement en essayant.
             </p>
             <p>
-              À chaque pas, il choisit une direction parmi <strong>haut, droite, bas, gauche</strong>. Si le côté est
+              À chaque pas, il choisit une direction parmi <strong>nord, est, sud, ouest</strong> (le nord est en haut du labyrinthe). Si le côté est
               ouvert, il se déplace. Si c'est un mur, il reste sur place.
             </p>
           </section>
@@ -97,10 +97,11 @@ export function AideModale({ configuration: c }: Props) {
               de moyenne sur plusieurs issues, et l'équation ne contient qu'un seul terme de transition.
             </p>
             <p>
-              La <em>valeur d'une case</em> V(s) est la meilleure Q(s, a) parmi les directions <strong>ouvertes</strong>{' '}
-              uniquement. Un mur n'est pas un choix, donc il n'entre pas dans le maximum :
+              La <em>valeur d'une case</em> V(s) est la meilleure Q(s, a) parmi les quatre directions, murs compris.
+              Un mur est une action comme les autres : elle laisse l'agent sur place et coûte la pénalité{' '}
+              <code>mur</code>, donc sa Q est généralement plus basse :
             </p>
-            <pre>V(s) = max<sub>a ouvert</sub> Q(s, a)</pre>
+            <pre>V(s) = max<sub>a</sub> Q(s, a)</pre>
             <p>
               Sur la sortie, il n'y a plus rien à espérer : la valeur future est nulle. Le terme γ · V(s') disparaît donc
               après l'arrivée.
@@ -121,7 +122,7 @@ export function AideModale({ configuration: c }: Props) {
                 la sortie lointaine. Valeur actuelle : <code>{nombre(c.gamma)}</code>.
               </li>
               <li>
-                <strong>V(s')</strong> : meilleure valeur ouverte de la case d'arrivée. Elle est mise à jour pendant
+                <strong>V(s')</strong> : meilleure valeur des quatre directions de la case d'arrivée. Elle est mise à jour pendant
                 l'apprentissage, donc les valeurs se propagent de la sortie vers l'entrée.
               </li>
             </ul>
@@ -156,8 +157,8 @@ export function AideModale({ configuration: c }: Props) {
                 <strong>v(L, C) = V</strong> : valeur de la case, au clic sur une case du labyrinthe.
               </li>
               <li>
-                <strong>Flèches</strong> : valeurs Q(s, a) de la case. Les côtés ouverts ont une flèche, les murs sont
-                grisés, la meilleure direction est en vert, et l'épaisseur croît avec la valeur. Survoler une valeur
+                <strong>Flèches</strong> : valeurs Q(s, a) de la case, une par direction. Les murs sont grisés mais
+                comparés aux autres, la meilleure direction est en vert, et l'épaisseur croît avec la valeur. Survoler une valeur
                 affiche <code>Q(L, C, direction)</code>.
               </li>
               <li>
@@ -168,11 +169,45 @@ export function AideModale({ configuration: c }: Props) {
                 <strong>Statistiques</strong> : pas par épisode, retour, succès et ε. La courbe brute est en gris, la
                 moyenne glissante est en noir.
               </li>
+              <li>
+                <strong>Appliquer et réinitialiser</strong> : remet l'apprentissage à zéro avec les paramètres saisis.
+              </li>
             </ul>
           </section>
 
           <section>
-            <h3>8. Les scénarios</h3>
+            <h3>8. Comparer des politiques</h3>
+            <p>
+              Le champ « Politique de l'agent » des paramètres choisit ce que joue l'agent. Avec Bellman (apprise), il
+              apprend la table Q. Avec une politique fixe, il joue cette règle sans jamais modifier Q : les épisodes et
+              les statistiques montrent son comportement. Appliquer remet l'apprentissage à zéro.
+            </p>
+            <p>
+              Le bouton « Comparer les politiques » des statistiques rejoue le labyrinthe actuel avec les quatre politiques
+              fixes, sans apprentissage, et fige le résultat au moment du clic. Le tableau reste vide tant qu'on n'a pas
+              cliqué, et se vide à nouveau après « Appliquer et réinitialiser ». Chaque ligne indique le nombre de
+              pas, le retour cumulé et si la sortie est atteinte. Cliquer sur une ligne trace son trajet en violet.
+            </p>
+            <ul>
+              <li>
+                <strong>Aléatoire</strong> : tire une direction ouverte au hasard, avec la graine configurée.
+              </li>
+              <li>
+                <strong>Main gauche</strong> : suit la règle « gauche, tout droit, droite, demi-tour » par rapport à
+                l'orientation du dernier déplacement. Politique fixe : l'agent la joue sans modifier Q.
+              </li>
+              <li>
+                <strong>Priorité absolue</strong> : essaie toujours ouest, puis nord, est, sud. Elle peut tourner en
+                rond, ce qui est signalé par « boucle ».
+              </li>
+              <li>
+                <strong>Bellman (apprise)</strong> : à chaque case, la meilleure des quatre Q(s, a), murs compris. Elle n'apprend pas elle-même : elle joue les Q déjà apprises.
+              </li>
+            </ul>
+          </section>
+
+          <section>
+            <h3>9. Les scénarios</h3>
             <p>
               Le scénario règle les trois récompenses. Les valeurs réglées dans l'application sont toujours celles de
               la configuration active.
@@ -204,7 +239,7 @@ export function AideModale({ configuration: c }: Props) {
           </section>
 
           <section>
-            <h3>9. Limites et choix</h3>
+            <h3>10. Limites et choix</h3>
             <ul>
               <li>
                 <strong>Q-learning tabulaire</strong> : une valeur par couple (case, direction). Pas de SARSA, ni de
@@ -212,7 +247,7 @@ export function AideModale({ configuration: c }: Props) {
               </li>
               <li>
                 <strong>Politique gloutonne</strong> : le choix d'action pendant l'entraînement et le chemin gourmand
-                regardent les quatre directions, murs compris. L'apprentissage, lui, ne retient que les côtés ouverts.
+                regardent les quatre directions, murs compris. L'apprentissage utilise la même règle pour sa cible.
               </li>
               <li>
                 <strong>Entraînement en arrière-plan</strong> : il tourne dans un Web Worker, donc il continue quand

@@ -1,3 +1,5 @@
+import { POLITIQUES, type Politique } from './politiques'
+
 export type Recompenses = { sortie: number; mur: number; pas: number }
 
 export type Hyperparametres = {
@@ -12,6 +14,7 @@ export type Hyperparametres = {
 export type Configuration = Hyperparametres & {
   taille: number
   seed: number
+  politique: Politique
   scenarioId: string
   recompenses: Recompenses
   recompensesPersonnalisees: Recompenses
@@ -58,6 +61,7 @@ export const SCENARIOS: ScenarioPredefini[] = [
 export const CONFIGURATION_DEFAUT: Configuration = {
   taille: 10,
   seed: 42,
+  politique: 'bellman',
   scenarioId: 'equilibre',
   recompenses: { ...SCENARIOS[1].recompenses },
   recompensesPersonnalisees: { ...SCENARIOS[1].recompenses },
@@ -66,7 +70,7 @@ export const CONFIGURATION_DEFAUT: Configuration = {
   epsilonDebut: 1,
   epsilonFin: 0.05,
   epsilonEpisodes: 500,
-  maxPas: 200,
+  maxPas: 500,
 }
 
 function nombreDans(valeur: number, min: number, max: number, defaut: number): number {
@@ -93,6 +97,7 @@ export function normaliserConfiguration(configuration: Configuration): Configura
     ...c,
     taille: Math.round(nombreDans(c.taille, TAILLE_MIN, TAILLE_MAX, CONFIGURATION_DEFAUT.taille)),
     seed: Math.round(nombreDans(c.seed, 0, 4294967295, CONFIGURATION_DEFAUT.seed)),
+    politique: POLITIQUES.some((p) => p.id === c.politique) ? c.politique : CONFIGURATION_DEFAUT.politique,
     recompenses,
     recompensesPersonnalisees: normaliserRecompenses(
       c.recompensesPersonnalisees,

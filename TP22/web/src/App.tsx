@@ -3,11 +3,13 @@ import './App.css'
 import { AideModale } from './components/AideModale'
 import { DetailCase } from './components/DetailCase'
 import { Labyrinthe } from './components/Labyrinthe'
+import { Boussole } from './components/Boussole'
 import { Parametres } from './components/Parametres'
 import { Statistiques } from './components/Statistiques'
 import { CONFIGURATION_DEFAUT, normaliserConfiguration, type Configuration } from './rl/configuration'
 import { cheminGourmand, HISTORIQUE_MAX, type Statistique } from './rl/entrainement'
 import type { CommandeWorker, Instantane, Rythme } from './rl/messages'
+import { jouerPolitique, POLITIQUES, type Politique, type ResultatPolitique } from './rl/politiques'
 
 const RYTHME_DEFAUT: Rythme = { vitesse: 10, maximum: false }
 
@@ -20,6 +22,9 @@ export default function App() {
   const [selection, setSelection] = useState<number | undefined>()
   const [afficherGourmand, setAfficherGourmand] = useState(false)
   const [rythme, setRythme] = useState<Rythme>(RYTHME_DEFAUT)
+  const [politiqueTracee, setPolitiqueTracee] = useState<Politique | undefined>()
+  // Résultats de la comparaison, calculés à la demande ; remis à zéro avec le labyrinthe.
+  const [comparaison, setComparaison] = useState<ResultatPolitique[] | undefined>()
 
   useEffect(() => {
     const worker = new Worker(new URL('./entrainement.worker.ts', import.meta.url), { type: 'module' })
@@ -65,6 +70,19 @@ export default function App() {
   const agentAffiche = pasAPas && instantane.cheminEnCours.length > 0 ? instantane.agent : undefined
   const trajet = pasAPas ? instantane.cheminEnCours : instantane.dernierChemin
 
+  const trajetPolitique = comparaison?.find((r) => r.politique === politiqueTracee)?.chemin
+
+  // Une remise à zéro (Appliquer et réinitialiser) efface la comparaison et le trajet tracé.
+  const reinitialiserComparaison = () => {
+    setComparaison(undefined)
+    setPolitiqueTracee(undefined)
+  }
+
+  const comparer = () => {
+    const labyrinthe = { taille: configuration.taille, passages: instantane.passages }
+    setComparaison(POLITIQUES.map((p) => jouerPolitique(labyrinthe, configuration, p.id, instantane.q)))
+  }
+
   return (
     <main>
       <header className="entete">
@@ -86,16 +104,20 @@ export default function App() {
               Chemin gourmand (orange)
             </label>
           </div>
-          <Labyrinthe
-            taille={configuration.taille}
-            passages={instantane.passages}
-            q={instantane.q}
-            selection={selectionValide}
-            dernierChemin={trajet}
-            cheminGourmand={gourmand}
-            agent={agentAffiche}
-            onSelectionner={setSelection}
-          />
+          <div className="zone-labyrinthe">
+            <Labyrinthe
+              taille={configuration.taille}
+              passages={instantane.passages}
+              q={instantane.q}
+              selection={selectionValide}
+              dernierChemin={trajet}
+              cheminGourmand={gourmand}
+              cheminPolitique={trajetPolitique}
+              agent={agentAffiche}
+              onSelectionner={setSelection}
+            />
+            <Boussole />
+          </div>
           {selectionValide !== undefined ? (
             <DetailCase
               cellule={selectionValide}
@@ -114,10 +136,10 @@ export default function App() {
           rythme={rythme}
           onChange={setBrouillon}
           onRythme={changerRythme}
-          onAppliquer={() => envoyer({ type: 'appliquer', configuration: normaliserConfiguration(brouillon) })}
-          onNouveauLabyrinthe={() =>
-            envoyer({ type: 'nouveauLabyrinthe', configuration: normaliserConfiguration(brouillon) })
-          }
+          onAppliquer={() => {
+            reinitialiserComparaison()
+            envoyer({ type: 'appliquer', configuration: normaliserConfiguration(brouillon) })
+          }}
           onBasculer={() => envoyer({ type: 'definirEnCours', enCours: !instantane.enCours })}
         />
 
@@ -127,6 +149,10 @@ export default function App() {
           episodes={instantane.episodes}
           epsilon={instantane.epsilon}
           maxPas={configuration.maxPas}
+          comparaison={comparaison}
+          onComparer={comparer}
+          politiqueTracee={politiqueTracee}
+          onTracer={setPolitiqueTracee}
         />
       </div>
     </main>

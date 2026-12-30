@@ -1,6 +1,8 @@
-import { type Configuration } from './configuration'
+import { type Configuration, normaliserConfiguration } from './configuration'
 import { deplacer, genererLabyrinthe, NB_ACTIONS, type Labyrinthe } from './labyrinthe'
+import { ORIENTATION_INITIALE, choisirAction } from './politiques'
 import { Rng } from './rng'
+import { meilleureAction, valeurEtat } from './valeurs'
 
 // Au-delà, les plus anciens épisodes sont écartés (la courbe ne garde que les plus récents).
 export const HISTORIQUE_MAX = 20000
@@ -20,29 +22,6 @@ export type EtatSauvegarde = {
   episodes: number
   historique: Statistique[]
   enCours: boolean
-}
-
-export function meilleureAction(q: Float64Array, cellule: number): number {
-  let choix = 0
-  for (let action = 1; action < NB_ACTIONS; action++) {
-    if (q[cellule * NB_ACTIONS + action] > q[cellule * NB_ACTIONS + choix]) choix = action
-  }
-  return choix
-}
-
-// Meilleure direction parmi les côtés ouverts : un mur n'est pas un choix.
-export function meilleureActionOuverte(q: Float64Array, passages: Uint8Array, cellule: number): number {
-  let choix = -1
-  for (let action = 0; action < NB_ACTIONS; action++) {
-    if (passages[cellule * NB_ACTIONS + action] !== 1) continue
-    if (choix === -1 || q[cellule * NB_ACTIONS + action] > q[cellule * NB_ACTIONS + choix]) choix = action
-  }
-  return choix
-}
-
-// V(s) = max sur les directions ouvertes de Q(s, a).
-export function valeurEtat(q: Float64Array, passages: Uint8Array, cellule: number): number {
-  return q[cellule * NB_ACTIONS + meilleureActionOuverte(q, passages, cellule)]
 }
 
 // Chemin suivi par la politique gloutonne, depuis l'entrée. Il s'arrête à la sortie,
@@ -78,6 +57,7 @@ export class Entrainement {
   succes = false
   chemin: number[] = [0]
   epsilonEpisode = 0
+  orientation = ORIENTATION_INITIALE
 
   constructor(configuration: Configuration, rngEtat?: number) {
     this.configuration = configuration
@@ -88,7 +68,8 @@ export class Entrainement {
   }
 
   static restaurer(etat: EtatSauvegarde): Entrainement {
-    const entrainement = new Entrainement(etat.configuration, etat.rngEtat)
+    // Une sauvegarde ancienne n'a pas de politique : normaliser lui donne la valeur par défaut.
+    const entrainement = new Entrainement(normaliserConfiguration(etat.configuration), etat.rngEtat)
     entrainement.q.set(etat.q)
     entrainement.episodes = etat.episodes
     entrainement.historique = etat.historique
@@ -115,7 +96,7 @@ export class Entrainement {
   }
 
   private valeurMax(cellule: number): number {
-    return valeurEtat(this.q, this.labyrinthe.passages, cellule)
+    return valeurEtat(this.q, cellule)
   }
 
   // Les ex æquo sont départagés au hasard (échantillonnage par réservoir) avec le générateur de l'agent.
@@ -145,6 +126,7 @@ export class Entrainement {
     this.pas = 0
     this.succes = false
     this.chemin = [0]
+    this.orientation = ORIENTATION_INITIALE
     this.epsilonEpisode = this.epsilon()
   }
 
@@ -154,8 +136,14 @@ export class Entrainement {
     const arrivee = this.labyrinthe.taille * this.labyrinthe.taille - 1
     const epsilon = this.epsilonEpisode
     const cellule = this.cellule
+    const apprend = c.politique === 'bellman'
 
-    const action = this.rng.suivant() < epsilon ? this.rng.entier(NB_ACTIONS) : this.actionGloutonne(cellule)
+    // Seule la politique apprise explore (ε-greedy) et met à jour Q ; une politique fixe joue sans toucher à Q.
+    const action = apprend
+      ? this.rng.suivant() < epsilon
+        ? this.rng.entier(NB_ACTIONS)
+        : this.actionGloutonne(cellule)
+      : choisirAction(c.politique, this.labyrinthe, cellule, this.orientation, this.q, this.rng)
     const indice = cellule * NB_ACTIONS + action
     const ouvert = this.labyrinthe.passages[indice] === 1
     this.pas++
@@ -171,11 +159,14 @@ export class Entrainement {
         recompense += c.recompenses.sortie
         terminal = true
       }
+      this.orientation = action
     }
 
-    // Pas d'amorçage après la sortie : la valeur future d'un état terminal est nulle.
-    const cible = recompense + (terminal ? 0 : c.gamma * this.valeurMax(suivante))
-    this.q[indice] += c.alpha * (cible - this.q[indice])
+    if (apprend) {
+      // Pas d'amorçage après la sortie : la valeur future d'un état terminal est nulle.
+      const cible = recompense + (terminal ? 0 : c.gamma * this.valeurMax(suivante))
+      this.q[indice] += c.alpha * (cible - this.q[indice])
+    }
 
     this.retour += recompense
     if (ouvert) this.chemin.push(suivante)

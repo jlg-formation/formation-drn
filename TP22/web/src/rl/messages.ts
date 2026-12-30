@@ -10,7 +10,6 @@ export type Rythme = {
 
 export type CommandeWorker =
   | { type: 'appliquer'; configuration: Configuration }
-  | { type: 'nouveauLabyrinthe'; configuration: Configuration }
   | { type: 'definirEnCours'; enCours: boolean }
   | { type: 'rythme'; rythme: Rythme }
 

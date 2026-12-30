@@ -1,3 +1,4 @@
+import { POLITIQUES, type Politique } from '../rl/politiques'
 import { SCENARIOS, SCENARIO_PERSONNALISE, TAILLE_MAX, TAILLE_MIN, type Configuration, type Recompenses } from '../rl/configuration'
 import type { Rythme } from '../rl/messages'
 
@@ -8,7 +9,6 @@ type Props = {
   onChange: (brouillon: Configuration) => void
   onRythme: (rythme: Rythme) => void
   onAppliquer: () => void
-  onNouveauLabyrinthe: () => void
   onBasculer: () => void
 }
 
@@ -23,7 +23,6 @@ export function Parametres({
   onChange,
   onRythme,
   onAppliquer,
-  onNouveauLabyrinthe,
   onBasculer,
 }: Props) {
   const estPersonnalise = brouillon.scenarioId === SCENARIO_PERSONNALISE
@@ -76,6 +75,18 @@ export function Parametres({
           />
         </label>
       </div>
+
+      <label className="pleine">
+        Politique de l'agent
+        <select value={brouillon.politique} onChange={(e) => onChange({ ...brouillon, politique: e.target.value as Politique })}>
+          {POLITIQUES.map((p) => (
+            <option key={p.id} value={p.id}>
+              {p.nom}
+            </option>
+          ))}
+        </select>
+      </label>
+      <p className="aide">{POLITIQUES.find((p) => p.id === brouillon.politique)?.description}</p>
 
       <label className="pleine">
         Scénario de récompenses
@@ -137,12 +148,13 @@ export function Parametres({
       </div>
 
       <h3>Rythme de l'agent</h3>
-      <div className="grille-champs">
-        <label>
-          Vitesse : {rythme.maximum ? 'maximum' : `${rythme.vitesse} pas/s`}
+      <div className="ligne-vitesse">
+        <span>Vitesse : {rythme.maximum ? 'maximum' : `${rythme.vitesse} pas/s`}</span>
+        <div className="rangee-vitesse">
           <input
             type="range"
             className="curseur-vitesse"
+            aria-label="Vitesse en pas par seconde"
             min={1}
             max={30}
             step={1}
@@ -151,31 +163,24 @@ export function Parametres({
             style={{ '--pct': (rythme.vitesse - 1) / (30 - 1) } as React.CSSProperties}
             onChange={(e) => onRythme({ ...rythme, vitesse: Number(e.target.value) })}
           />
-        </label>
+          <label className="case-a-cocher">
+            <input
+              type="checkbox"
+              checked={rythme.maximum}
+              onChange={(e) => onRythme({ ...rythme, maximum: e.target.checked })}
+            />
+            Maximum
+          </label>
+        </div>
       </div>
-      <label className="case-a-cocher">
-        <input
-          type="checkbox"
-          checked={rythme.maximum}
-          onChange={(e) => onRythme({ ...rythme, maximum: e.target.checked })}
-        />
-        Maximum
-      </label>
-
       <div className="actions-bouton">
         <button type="button" className="principal" onClick={onAppliquer}>
           Appliquer et réinitialiser
-        </button>
-        <button type="button" onClick={onNouveauLabyrinthe}>
-          Nouveau labyrinthe
         </button>
         <button type="button" onClick={onBasculer}>
           {enCours ? 'Mettre en pause' : 'Reprendre'}
         </button>
       </div>
-      <p className="aide">
-        Appliquer remet l'apprentissage à zéro avec les paramètres saisis. Nouveau labyrinthe tire une nouvelle graine.
-      </p>
     </section>
   )
 }
